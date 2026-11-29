@@ -2,7 +2,7 @@
 
 Plots records from an Airtable base on a Fairfax County street map, to help match poll workers to polling places.
 
-**Proof of concept.** Open the site, paste an Airtable personal access token (make one at https://airtable.com/create/tokens, name it "Air Maps", scopes `data.records:read` + `schema.bases:read`), then add a layer per table.
+**Proof of concept.** Live at https://airmaps.raviudeshi.com once Pages is on. Open the site, paste an Airtable personal access token (make one at https://airtable.com/create/tokens, name it "Air Maps", scopes `data.records:read` + `schema.bases:read`), then add a layer per table.
 
 - Each table is a layer; pick base, table and view (the view's filters apply).
 - Location comes from an Airtable Map extension geocache field, latitude/longitude fields, or one "lat, lng" field.
