@@ -10,13 +10,17 @@ Plots records from an Airtable base on a Fairfax County street map, to help matc
 - Clicking a pin shows chosen fields and links to the record.
 - The token is kept in the browser's localStorage and sent only to api.airtable.com.
 
-The street map is self-hosted: OpenStreetMap data from Protomaps, Fairfax County only, rendered with MapLibre. No map API key needed.
+- Boundaries (toggle in the panel): Fairfax County outline, neighboring counties, the 9 supervisor districts, and precincts. Clicking inside a precinct shows its number, district and polling place.
+- Pins stay current: every 30 seconds each layer asks Airtable whether anything in its view changed (one small request) and reloads if so; everything reloads every 5 minutes. Requests are paced under Airtable's 5-per-second limit.
+
+The street map is self-hosted (soft gray OpenStreetMap data from Protomaps, Fairfax County and neighbors, rendered with MapLibre). No map API key and no paid services.
 
 ## Layout
 
 - `index.html` — the whole app (MapLibre CSS inlined).
-- `tiles/*.txt`, `fonts/**.txt` — map tiles and label glyphs as gzipped, base64 bundles.
+- `tiles/*.bin` — gzipped bundles of vector tiles; `fonts/` — label glyphs.
+- `boundaries.json` — county, supervisor district and precinct boundaries (Fairfax County GIS, US Census TIGERweb).
 - `basemap-layers.json` — map style layers (light and dark).
-- `tools/` — scripts that rebuild the above (`extract.mjs` downloads tiles, `bundle.mjs` packs them, `style.mjs` writes the style, `build.mjs` inlines CSS into `src.html`).
+- `tools/` — scripts that rebuild the above: `extract.mjs` downloads tiles, `bundle.mjs` packs them, `style.mjs` writes the gray style, `boundaries.mjs` builds boundaries.json, `build.mjs` turns `src.html` into `index.html`. Edit `tools/src.html`, then run `node tools/build.mjs`.
 
 Map data © OpenStreetMap contributors, Protomaps.

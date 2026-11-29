@@ -33,6 +33,7 @@
   --warn-bg: #3a2f12; --warn-ink: #f3d58b; --err-bg: #3d1c1c; --err-ink: #f4b4b4;
   --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 8px 24px rgb(0 0 0 / .35); color-scheme: dark }
 
+*, *::before, *::after { box-sizing: border-box; }
 html, body { height: 100%; }
 body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); font-size: 14px; line-height: 1.45; overflow: hidden; }
 #app { position: relative; height: 100%; display: grid; grid-template-columns: 340px 1fr; }
@@ -84,6 +85,10 @@ label.field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; 
 .muted { color: var(--muted); }
 details summary { cursor: pointer; color: var(--muted); font-size: 12px; }
 pre.diag { font-family: var(--font-data); font-size: 11px; white-space: pre-wrap; word-break: break-word; background: var(--bg); padding: 8px; border-radius: 6px; max-height: 200px; overflow: auto; margin: 6px 0 0; }
+.sync { font-size: 12px; }
+.bounds { display: flex; flex-direction: column; gap: 4px; }
+.bounds label { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.bline { width: 22px; height: 0; border-top: 2px solid; flex: none; }
 .foot { margin-top: auto; font-size: 11.5px; color: var(--muted); }
 #status { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); background: var(--panel); color: var(--ink); box-shadow: var(--shadow);
   border-radius: 999px; padding: 6px 14px; font-size: 13px; z-index: 3; white-space: nowrap; max-width: calc(100% - 32px); overflow: hidden; text-overflow: ellipsis; }
@@ -109,11 +114,16 @@ pre.diag { font-family: var(--font-data); font-size: 11px; white-space: pre-wrap
     <div id="connectBox" class="section"></div>
     <div class="section">
       <div class="row"><h2 class="grow">Layers</h2><button id="addLayer" class="link" type="button">+ Add layer</button></div>
+      <div id="sync" class="row muted sync" hidden></div>
       <div id="layers" class="section"></div>
+    </div>
+    <div class="section">
+      <h2>Boundaries</h2>
+      <div id="bounds" class="bounds"></div>
     </div>
     <div id="editor" class="section" hidden></div>
     <details id="diagBox"><summary>Connection details</summary><pre id="diag" class="diag">Nothing yet.</pre></details>
-    <div class="foot">Map data © OpenStreetMap contributors, Protomaps. Street map covers Fairfax County and its edges.</div>
+    <div class="foot">Map data © OpenStreetMap contributors, Protomaps. Boundaries: Fairfax County GIS, US Census Bureau.</div>
   </aside>
   <div id="map"><div id="status" hidden></div></div>
 </div>
@@ -256,9 +266,14 @@ function normRecords(list, table) {
 }
 
 /* --- Personal access token, direct to api.airtable.com (works when hosted on a normal website; artifacts block it) --- */
+// Airtable allows 5 requests per second per base; requests here go out at most 4 per second.
+let lastRequestAt = 0;
+async function paced() { const wait = lastRequestAt + 250 - Date.now(); lastRequestAt = Math.max(Date.now(), lastRequestAt + 250); if (wait > 0) await new Promise((r) => setTimeout(r, wait)); }
 function tokenSource(token) {
-  async function get(path) {
+  async function get(path, tries = 0) {
+    await paced();
     const r = await fetch('https://api.airtable.com/v0/' + path, { headers: { Authorization: 'Bearer ' + token } });
+    if (r.status === 429 && tries < 2) { await new Promise((res) => setTimeout(res, 30000)); return get(path, tries + 1); }
     if (!r.ok) { const e = new Error(r.status === 401 ? 'Airtable rejected the token.' : `Airtable answered ${r.status}.`); e.code = 'http_' + r.status; throw e; }
     return r.json();
   }
@@ -273,6 +288,12 @@ function tokenSource(token) {
         const p = await get(`${baseId}/${table.id}?${q}`); all = all.concat(normRecords(p.records, table)); offset = p.offset; onPage && onPage(all.length);
       } while (offset);
       return all;
+    },
+    // One small request: has any record in this view changed since `since` (ISO time)?
+    async changedSince(baseId, table, viewId, since) {
+      const q = new URLSearchParams({ pageSize: '1', returnFieldsByFieldId: 'true', filterByFormula: `IS_AFTER(LAST_MODIFIED_TIME(), '${since}')` });
+      q.append('fields[]', table.primaryFieldId); if (viewId) q.set('view', viewId);
+      const p = await get(`${baseId}/${table.id}?${q}`); return p.records.length > 0;
     },
   };
 }
@@ -378,7 +399,7 @@ async function useToken(t) {
   try { const src = tokenSource(t); await src.listBases(); state.source = src; store.set('mode', 'token'); state.layers = store.get('layers:token', []); renderConnect(); renderLayers(); clearMapData(); if (!state.layers.length) openEditor(null); else loadAll(); }
   catch (e) { state.connectorError = e.message + (e.code === 'http_401' ? ' Check that it has data.records:read and schema.bases:read scopes and access to your base.' : ''); renderConnect(); }
 }
-function useExample() { state.source = state.example; state.layers = state.example.defaultLayers.map((l) => ({ ...l })); store.set('mode', 'example'); renderConnect(); renderLayers(); clearMapData(); loadAll(); }
+function useExample() { state.lastSync = null; state.source = state.example; state.layers = state.example.defaultLayers.map((l) => ({ ...l })); store.set('mode', 'example'); renderConnect(); renderLayers(); clearMapData(); loadAll(); }
 function saveLayers() { if (state.source && state.source.kind !== 'example') store.set('layers:' + state.source.kind, state.layers); }
 
 /* ---------- layer list + legend ---------- */
@@ -519,12 +540,13 @@ async function openEditor(layer) {
 function closeEditor() { $('editor').hidden = true; $('editor').replaceChildren(); }
 
 /* ---------- loading records ---------- */
-async function loadLayer(layer, fit) {
+async function loadLayer(layer, fit, quiet) {
   const src = state.source;
-  const ld = { loading: true, progress: 0, located: [], missing: 0 };
-  state.loaded.set(layer.id, ld); renderLayers();
+  const prev = state.loaded.get(layer.id);
+  const ld = { loading: true, progress: 0, located: [], missing: 0, syncedAt: new Date(Date.now() - 5000).toISOString() };
+  if (!quiet || !prev || prev.error) { state.loaded.set(layer.id, ld); renderLayers(); }
   try {
-    const tables = await src.listTables(layer.baseId);
+    const tables = quiet && prev && prev.table ? [prev.table] : await src.listTables(layer.baseId);
     const table = tables.find((t) => t.id === layer.tableId);
     if (!table) throw new Error('This table is gone or renamed in Airtable. Edit the layer to pick it again.');
     ld.table = table;
@@ -533,24 +555,54 @@ async function loadLayer(layer, fit) {
     for (const r of recs) { recordIndex.set(r.id, fmt(r.fields[table.primaryFieldId], null) || r.id); }
     for (const r of recs) { const ll = locate(r, layer.location); if (ll) ld.located.push({ ...r, ll }); else ld.missing++; }
     ld.records = recs;
-  } catch (e) { ld.error = explain(e); diag('load failed: ' + (e.code || '') + ' ' + (e.message || '')); }
-  ld.loading = false; renderLayers(); drawAll();
+  } catch (e) { ld.error = explain(e); diag('load failed: ' + (e.code || '') + ' ' + (e.message || '')); if (quiet && prev && !prev.error) return; }
+  if (state.source !== src) return;
+  ld.loading = false; state.loaded.set(layer.id, ld); if (src.changedSince) state.lastSync = new Date(); renderLayers(); drawAll(); renderSync();
   if (fit) fitTo([layer]);
 }
 async function loadAll() { await Promise.all(state.layers.map((l) => loadLayer(l, false))); fitTo(state.layers); }
+
+/* ---------- keeping pins current ----------
+   Airtable can't push changes to a website, so every 30 seconds each layer asks
+   "has anything in this view changed since I last loaded?" (one small request).
+   If yes, that layer reloads. Every 5 minutes everything reloads, which also catches deletions. */
+let refreshing = false, lastFull = Date.now();
+async function refreshAll(full) {
+  if (refreshing || !state.source || !state.source.changedSince) return;
+  refreshing = true; renderSync();
+  try {
+    for (const layer of state.layers) {
+      const ld = state.loaded.get(layer.id);
+      if (!ld || ld.loading) continue;
+      if (ld.error || full || !ld.table) { await loadLayer(layer, false, true); continue; }
+      try { if (await state.source.changedSince(layer.baseId, ld.table, layer.viewId, ld.syncedAt)) await loadLayer(layer, false, true); else ld.syncedAt = new Date(Date.now() - 5000).toISOString(); }
+      catch (e) { diag('change check failed: ' + e.message); }
+    }
+    if (full) lastFull = Date.now();
+    state.lastSync = new Date();
+  } finally { refreshing = false; renderSync(); }
+}
+setInterval(() => { if (document.visibilityState === 'visible') refreshAll(Date.now() - lastFull > 5 * 60 * 1000); }, 30000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && state.lastSync && Date.now() - state.lastSync > 30000) refreshAll(false); });
+function renderSync() {
+  const box = $('sync'); if (!box) return;
+  const live = state.source && state.source.changedSince;
+  box.hidden = !live; if (!live) return;
+  box.replaceChildren(el('span', { class: 'grow', text: refreshing ? 'Checking Airtable…' : state.lastSync ? 'Up to date as of ' + state.lastSync.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }) : '' }),
+    el('button', { type: 'button', class: 'link', text: 'Refresh now', disabled: refreshing || null, onclick: () => refreshAll(true) }));
+}
 
 /* ===================================================================
    Map
    =================================================================== */
 const TILE_BUNDLES = new Map();
-// Binary map files are stored as base64 text, since artifacts only serve web file types.
-function b64(t) { const s = atob(t.trim()); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; }
-function bundleKey(z, x, y) { return z < 12 ? 'low' : `${x >> (z - 12)}_${y >> (z - 12)}`; }
+// Tiles are packed in bundles (see tools/bundle2.mjs): z0-8 in "low", z9-11 by their z9 parent, z12+ by their z12 parent.
+function bundleKey(z, x, y) { return z < 9 ? 'low' : z < 12 ? `m_${x >> (z - 9)}_${y >> (z - 9)}` : `${x >> (z - 12)}_${y >> (z - 12)}`; }
 async function getBundle(key) {
   if (!TILE_BUNDLES.has(key)) TILE_BUNDLES.set(key, (async () => {
-    const r = await fetch('tiles/' + key + '.txt');
+    const r = await fetch('tiles/' + key + '.bin');
     if (!r.ok) return null;
-    let buf = b64(await r.text());
+    let buf = await r.arrayBuffer();
     const u = new Uint8Array(buf);
     if (u[0] === 0x1f && u[1] === 0x8b) buf = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
     const dv = new DataView(buf); const jl = dv.getUint32(0, true);
@@ -571,8 +623,8 @@ maplibregl.addProtocol('airfont', async (params) => {
   const [stack, range] = decodeURIComponent(params.url.replace('airfont://', '')).split('/');
   const face = stack.split(',').map((s) => s.trim()).find((s) => FONT_DIR[s]) || 'Noto Sans Regular';
   if (!['0-255', '256-511', '8192-8447'].includes(range)) return { data: EMPTY };
-  const r = await fetch(`fonts/${FONT_DIR[face]}/${range}.txt`);
-  return { data: r.ok ? b64(await r.text()) : EMPTY };
+  const r = await fetch(`fonts/${FONT_DIR[face]}/${range}.pbf`);
+  return { data: r.ok ? await r.arrayBuffer() : EMPTY };
 });
 
 let basemapLayers = null;
@@ -587,12 +639,13 @@ function buildStyle() {
 }
 const map = new maplibregl.Map({
   container: 'map', style: buildStyle(), center: [-77.28, 38.84], zoom: 9.6, minZoom: 8, maxZoom: 18,
-  maxBounds: [[-78.1, 38.35], [-76.5, 39.35]], attributionControl: { compact: true },
+  maxBounds: [[-78.3, 38.2], [-76.4, 39.45]], attributionControl: { compact: true },
 });
 map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
 map.addControl(new maplibregl.ScaleControl({ unit: 'imperial' }), 'bottom-right');
 fetch('basemap-layers.json').then((r) => r.json()).then((j) => { basemapLayers = j; restyle(); }).catch(() => diag('street map style did not load'));
-map.on('style.load', () => { state.mapReady = true; addPinImages(); drawAll(); });
+map.on('style.load', () => { state.mapReady = true; addPinImages(); addBoundaries(); drawAll(); });
+fetch('boundaries.json').then((r) => r.json()).then((j) => { boundaryData = j; if (state.mapReady) { addBoundaries(); drawAll(); } }).catch(() => diag('boundaries did not load'));
 map.on('styleimagemissing', (e) => { if (!map.hasImage(e.id)) map.addImage(e.id, { width: 1, height: 1, data: new Uint8Array(4) }); });
 new MutationObserver(() => restyle()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => restyle());
@@ -604,6 +657,58 @@ function addPinImages() {
   const s = 40, c = document.createElement('canvas'); c.width = c.height = s; const g = c.getContext('2d');
   g.fillStyle = '#000'; g.beginPath(); g.moveTo(s / 2, 2); g.lineTo(s - 2, s / 2); g.lineTo(s / 2, s - 2); g.lineTo(2, s / 2); g.closePath(); g.fill();
   map.addImage('pin-diamond', g.getImageData(0, 0, s, s), { sdf: true, pixelRatio: 2 });
+}
+
+/* ---------- boundaries ---------- */
+let boundaryData = null;
+const BOUNDS = [
+  { id: 'county', label: 'Fairfax County outline', line: () => (isDark() ? '#e7ecea' : '#1d2725'), width: 3 },
+  { id: 'neighbors', label: 'Neighboring counties', line: () => (isDark() ? '#8d9a96' : '#7b8784'), width: 1.5, dash: true },
+  { id: 'districts', label: 'Supervisor districts', line: () => (isDark() ? '#b9a3e6' : '#6a4c9c'), width: 2.2 },
+  { id: 'precincts', label: 'Precincts', line: () => (isDark() ? '#6f7c78' : '#9aa5a1'), width: 0.8 },
+];
+const boundsOn = Object.assign({ county: true, neighbors: true, districts: true, precincts: true }, store.get('bounds', {}));
+function renderBounds() {
+  $('bounds').replaceChildren(...BOUNDS.map((b) => {
+    const cb = el('input', { type: 'checkbox', id: 'b-' + b.id, onchange: (e) => { boundsOn[b.id] = e.target.checked; store.set('bounds', boundsOn); applyBounds(); } });
+    cb.checked = boundsOn[b.id];
+    return el('label', { for: 'b-' + b.id }, cb, el('span', { class: 'bline', style: `border-top-color:${b.line()};border-top-width:${Math.max(1.5, b.width)}px;${b.dash ? 'border-top-style:dashed' : ''}` }), b.label);
+  }));
+}
+function addBoundaries() {
+  if (!boundaryData || !state.mapReady || map.getSource('bd-counties')) return;
+  const d = isDark(), B = Object.fromEntries(BOUNDS.map((b) => [b.id, b]));
+  const halo = d ? '#111816' : '#ffffff', ink = d ? '#c9d2cf' : '#3c4744';
+  for (const k of ['counties', 'countyLabels', 'mask', 'districts', 'districtLabels', 'precincts', 'precinctLabels']) map.addSource('bd-' + k, { type: 'geojson', data: boundaryData[k] });
+  const firstPin = pinLayerIds()[0]; // keep boundaries under the pins
+  const add = (l) => map.addLayer(l, firstPin);
+  add({ id: 'bd-mask', type: 'fill', source: 'bd-mask', paint: { 'fill-color': d ? '#000000' : '#5f6966', 'fill-opacity': d ? 0.35 : 0.14 } });
+  add({ id: 'bd-precincts', type: 'line', source: 'bd-precincts', minzoom: 10, paint: { 'line-color': B.precincts.line(), 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 0.5, 14, 1.2] } });
+  add({ id: 'bd-precinct-hit', type: 'fill', source: 'bd-precincts', minzoom: 10, paint: { 'fill-color': '#000000', 'fill-opacity': 0 } });
+  add({ id: 'bd-neighbors', type: 'line', source: 'bd-counties', filter: ['!', ['get', 'fairfax']], paint: { 'line-color': B.neighbors.line(), 'line-width': 1.5, 'line-dasharray': [3, 2] } });
+  add({ id: 'bd-districts', type: 'line', source: 'bd-districts', paint: { 'line-color': B.districts.line(), 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1.6, 14, 3], 'line-opacity': 0.85 } });
+  add({ id: 'bd-county-halo', type: 'line', source: 'bd-counties', filter: ['get', 'fairfax'], paint: { 'line-color': halo, 'line-width': 7, 'line-opacity': 0.7 } });
+  add({ id: 'bd-county', type: 'line', source: 'bd-counties', filter: ['get', 'fairfax'], paint: { 'line-color': B.county.line(), 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 2.5, 14, 4] } });
+  const text = (size, color, extra = {}) => ({ 'text-color': color, 'text-halo-color': halo, 'text-halo-width': 1.6, ...extra });
+  add({ id: 'bd-precinct-labels', type: 'symbol', source: 'bd-precinctLabels', minzoom: 12.5,
+    layout: { 'text-field': ['concat', ['get', 'name'], '\n', ['get', 'id']], 'text-font': ['Noto Sans Regular'], 'text-size': 11, 'text-max-width': 8 }, paint: text(11, ink) });
+  add({ id: 'bd-district-labels', type: 'symbol', source: 'bd-districtLabels', maxzoom: 12.5,
+    layout: { 'text-field': ['upcase', ['get', 'name']], 'text-font': ['Noto Sans Medium'], 'text-size': ['interpolate', ['linear'], ['zoom'], 9, 11, 12, 14], 'text-letter-spacing': 0.12, 'text-max-width': 7 },
+    paint: text(12, B.districts.line()) });
+  add({ id: 'bd-county-labels', type: 'symbol', source: 'bd-countyLabels',
+    layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Italic'], 'text-size': 12, 'text-max-width': 8 }, paint: text(12, B.neighbors.line()) });
+  applyBounds();
+}
+function applyBounds() {
+  if (!state.mapReady) return;
+  const owner = { 'bd-mask': 'county', 'bd-county-halo': 'county', 'bd-county': 'county', 'bd-neighbors': 'neighbors', 'bd-county-labels': 'neighbors',
+    'bd-districts': 'districts', 'bd-district-labels': 'districts', 'bd-precincts': 'precincts', 'bd-precinct-hit': 'precincts', 'bd-precinct-labels': 'precincts' };
+  for (const [id, k] of Object.entries(owner)) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', boundsOn[k] ? 'visible' : 'none');
+}
+function precinctContent(p) {
+  const dl = el('dl');
+  for (const [k, v] of [['Precinct', p.id], ['District', p.district], ['Polling place', p.place], ['Address', p.address]]) if (v) dl.append(el('dt', { text: k }), el('dd', { text: v }));
+  return el('div', { class: 'pop' }, el('div', { class: 'pop-layer', text: 'Precinct (Fairfax County GIS)' }), el('div', { class: 'pop-title', text: p.name }), dl);
 }
 
 function colorExpr(layer, idx) {
@@ -640,7 +745,6 @@ function drawAll() {
       map.addLayer({ id: lyr, type: 'circle', source: src, paint: { 'circle-color': color, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 4, 14, 7, 17, 10],
         'circle-stroke-color': isDark() ? '#0b0f0e' : '#ffffff', 'circle-stroke-width': 1.5 } });
     }
-    bindPopup(lyr);
   });
   // diamonds draw above circles: polling places sit on top of people
   state.layers.filter((l) => l.shape === 'square').forEach((l) => { const id = 'am-' + l.id + '-pins'; if (map.getLayer(id)) map.moveLayer(id); });
@@ -656,18 +760,27 @@ function applyVisibility() {
     map.setFilter(id, hidden.length ? ['!', ['in', ['get', 'choice'], ['literal', hidden]]] : null);
   }
 }
-const bound = new Set();
-function bindPopup(lyr) {
-  if (bound.has(lyr)) return; bound.add(lyr);
-  map.on('mouseenter', lyr, () => (map.getCanvas().style.cursor = 'pointer'));
-  map.on('mouseleave', lyr, () => (map.getCanvas().style.cursor = ''));
-  map.on('click', lyr, (e) => {
-    const f = e.features && e.features[0]; if (!f) return;
+// One click handler: a pin wins over the precinct underneath it.
+function pinLayerIds() { return state.layers.map((l) => 'am-' + l.id + '-pins').filter((id) => map.getLayer(id)); }
+function pinAt(point) {
+  const ids = pinLayerIds(); if (!ids.length) return null;
+  const box = [[point.x - 6, point.y - 6], [point.x + 6, point.y + 6]];
+  return map.queryRenderedFeatures(box, { layers: ids })[0] || null;
+}
+map.on('mousemove', (e) => { if (state.mapReady) map.getCanvas().style.cursor = pinAt(e.point) ? 'pointer' : ''; });
+map.on('click', (e) => {
+  if (!state.mapReady) return;
+  const f = pinAt(e.point);
+  if (f) {
     const layer = state.layers.find((l) => l.id === f.properties.layer); const ld = layer && state.loaded.get(layer.id); if (!ld) return;
     const rec = ld.located.find((r) => r.id === f.properties.rid); if (!rec) return;
     new maplibregl.Popup({ offset: 10, maxWidth: '300px' }).setLngLat(f.geometry.coordinates).setDOMContent(popupContent(layer, ld.table, rec)).addTo(map);
-  });
-}
+    return;
+  }
+  if (!boundsOn.precincts || !map.getLayer('bd-precinct-hit')) return;
+  const pr = map.queryRenderedFeatures(e.point, { layers: ['bd-precinct-hit'] })[0];
+  if (pr) new maplibregl.Popup({ maxWidth: '300px' }).setLngLat(e.lngLat).setDOMContent(precinctContent(pr.properties)).addTo(map);
+});
 function popupContent(layer, table, rec) {
   const dl = el('dl');
   for (const fid of layer.popupFields || []) {
@@ -690,6 +803,7 @@ function fitTo(layers) {
 
 /* ---------- boot ---------- */
 $('addLayer').addEventListener('click', () => { if (state.source.kind === 'example') { status('Connect Airtable to add your own tables', 3000); $('connectBox').scrollIntoView({ block: 'nearest' }); return; } openEditor(null); });
+renderBounds();
 useExample();
 const lastMode = store.get('mode', 'example');
 if (!inArtifact && lastMode === 'token' && store.get('token')) useToken(store.get('token'));
