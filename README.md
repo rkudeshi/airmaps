@@ -1,17 +1,19 @@
 # Air Maps
 
-Plots records from an Airtable base on a Fairfax County street map, to help match poll workers to polling places.
+Shows Airtable views on a map. Nothing in the app is specific to elections: each layer is an Airtable view, and you decide which field colors the pins, which fields filter them, and which fields can be changed from the map. The demo uses real Fairfax County polling places and made-up poll workers, and the site carries Fairfax County reference boundaries.
 
-**Proof of concept.** Live at https://airmaps.raviudeshi.com once Pages is on. Open the site, paste an Airtable personal access token (make one at https://airtable.com/create/tokens, name it "Air Maps", scopes `data.records:read` + `schema.bases:read`), then add a layer per table.
+Live at https://airmaps.raviudeshi.com. Open the site, paste an Airtable personal access token (make one at https://airtable.com/create/tokens, name it "Air Maps", scopes `data.records:read` + `schema.bases:read`, plus `data.records:write` if people should change records from the map), then add a layer per view.
 
-- Each table is a layer; pick base, table and view (the view's filters apply).
-- Location comes from an Airtable Map extension geocache field, latitude/longitude fields, or one "lat, lng" field.
-- Pins are colored by a single select field using Airtable's own choice colors; the legend toggles choices.
-- Clicking a pin shows chosen fields and links to the record.
-- The token is kept in the browser's localStorage and sent only to api.airtable.com.
+- **Layers.** Any number, each from a base, table and view (the view's filters apply). By default a pin's card shows the fields visible in that view, so changing the view in Airtable changes the card.
+- **Location** comes from an Airtable Map extension geocache field, latitude/longitude fields, or one "lat, lng" field.
+- **Color and filters.** Pins are colored by a single select using Airtable's own choice colors; the legend and filter chips show or hide values.
+- **Find nearby.** From any pin, list records of another layer within a distance (straight line) or inside an area you draw on the map. If that layer's table has a link field pointing at the pin's table, an **Assign** button sets it. Undo puts the old value back.
+- **Change fields from a card.** Single-select and checkbox fields you mark as editable can be changed in the pin's card.
+- **Saved views.** Name and save the current filters, boundaries and search. Saved in the browser.
+- **Reference boundaries** (Fairfax County outline, neighboring counties, 9 supervisor districts, precincts with registered voters). Toggle in the panel.
+- **Stays current.** Every 30 seconds each layer asks Airtable whether anything in its view changed (one small request) and reloads if so; everything reloads every 5 minutes. Requests are paced under Airtable's 5-per-second limit.
 
-- Boundaries (toggle in the panel): Fairfax County outline, neighboring counties, the 9 supervisor districts, and precincts. Clicking inside a precinct shows its number, district and polling place.
-- Pins stay current: every 30 seconds each layer asks Airtable whether anything in its view changed (one small request) and reloads if so; everything reloads every 5 minutes. Requests are paced under Airtable's 5-per-second limit.
+**Privacy.** The site is static: no server, database or accounts. The browser talks to api.airtable.com directly; the token and settings stay in that browser's localStorage. The only writes are changes a person makes (Assign, editable fields).
 
 The street map is self-hosted (soft gray OpenStreetMap data from Protomaps, Fairfax County and neighbors, rendered with MapLibre). No map API key and no paid services.
 

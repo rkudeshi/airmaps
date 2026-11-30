@@ -63,7 +63,7 @@ for (const f of precincts) { const pl = placeByPrecinct.get(f.properties.id); if
 //  - party across everyone: 50% Democratic, 25% Republican, 25% unaffiliated
 //  - homes spread by population; about 3% live in a neighboring county
 //  - each polling place is filled toward ~50% D / 30% R / 20% unaffiliated from nearby available people,
-//    so ~95% serve within about 10 miles of home; Republican slots often go unfilled, as in real life
+//    so ~95% serve within about 10 miles of home; ~20% of sites are still short 1 or 2 officers (mid-season)
 const FIRST = ['James','Mary','Robert','Patricia','John','Jennifer','Michael','Linda','David','Elizabeth','William','Barbara','Richard','Susan','Joseph','Jessica','Thomas','Sarah','Charles','Karen',
   'Daniel','Lisa','Matthew','Nancy','Anthony','Sandra','Mark','Ashley','Steven','Emily','Andrew','Donna','Paul','Michelle','Joshua','Carol','Kevin','Amanda','Brian','Melissa','George','Deborah',
   'Priya','Wei','Minh','Hyun','Fatima','Carlos','Maria','Jose','Ana','Luis','Mohammed','Aisha','Kofi','Amara','Raj','Anjali','Sofia','Diego','Mei','Hannah','Grace','Omar','Leila','Tran','Samuel','Ruth'];
@@ -93,20 +93,22 @@ for (let i = 0; i < N; i++) {
     pt: [+pt[0].toFixed(5), +pt[1].toFixed(5)], place: null, role: '' });
 }
 function polyCenter(f) { const b = f._bb; return [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]; }
-// fill places in random order, slot by slot, from the nearest free available people of that party
+// mid-season picture: about 80% of sites fully staffed, about 20% short by 1 or 2 officers (usually Republican slots)
 const free = people.filter((p) => p.status === 'Available');
 const MIX = [['Democratic', 0.5], ['Republican', 0.3], ['Unaffiliated', 0.2]];
-for (const pl of shuffle([...places])) {
+const order = shuffle([...places]);
+const shortIds = new Set(order.slice(0, Math.round(places.length * 0.2)).map((p) => p.id));
+for (const pl of order) {
   const at = [pl.lng, pl.lat];
   const quota = MIX.map(([party, share]) => [party, Math.round(pl.target * share)]);
   quota[0][1] += pl.target - quota.reduce((s, q) => s + q[1], 0);
-  if (rnd() < 0.1) quota[0][1] += 1; // a few sites end up over-assigned
+  if (shortIds.has(pl.id)) { let short = rnd() < 0.55 ? 1 : 2; // take the gaps mostly from Republican, then unaffiliated slots
+    for (const q of [quota[1], quota[2], quota[0]]) { const k = Math.min(short, q[1] - (q === quota[0] ? 1 : 0)); q[1] -= k; short -= k; } }
   pl.assignedIds = [];
   for (const [party, n] of quota) {
     const pool = free.filter((p) => !p.place && p.party === party).map((p) => [miles(p.pt, at), p]).sort((a, b) => a[0] - b[0]);
     let got = 0;
     for (let slot = 0; slot < n; slot++) {
-      if (party === 'Republican' && rnd() < 0.07) continue; // a Republican slot that nobody fills
       const open = pool.filter(([, p]) => !p.place);
       // about 1 in 20 comes from farther away (8 to 16 straight-line miles, roughly 10 to 20 by road)
       const band = rnd() < 0.05 ? open.filter(([d]) => d > 8 && d < 16) : open.filter(([d]) => d <= 7.5);
