@@ -116,27 +116,74 @@ pre.diag { font-family: var(--font-data); font-size: 11px; white-space: pre-wrap
 .pop dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .pop .open { display: inline-block; margin-top: 8px; font-size: 12px; color: var(--accent); }
 .maplibregl-ctrl-attrib { font-size: 10px; }
+/* staffing finder */
+.finder { border: 1.5px solid var(--accent); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.finder[hidden] { display: none; }
+.finder-head { display: flex; align-items: flex-start; gap: 8px; }
+.finder-head .t { flex: 1; min-width: 0; }
+.finder-head .t b { display: block; font-size: 15px; }
+.facts { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: 12.5px; }
+.facts dt { color: var(--muted); } .facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.seg { display: flex; flex-wrap: wrap; gap: 4px; }
+.seg button { font-size: 12px; padding: 3px 9px; border-radius: 999px; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.cands { list-style: none; margin: 0; padding: 0; max-height: 340px; overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; }
+.cands li { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--line); padding: 0 6px 0 0; }
+.cands li:last-child { border-bottom: 0; }
+.cands .who { display: flex; flex: 1; min-width: 0; gap: 8px; align-items: center; border: 0; border-radius: 0; padding: 6px 8px; text-align: left; font-weight: 400; background: none; }
+.cands .who:hover { background: var(--accent-soft); }
+.cands .nm { flex: 1; min-width: 0; }
+.cands .nm small { display: block; color: var(--muted); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cands .assign { font-size: 12px; padding: 3px 8px; flex: none; }
+.saved { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.saved li { display: flex; align-items: center; gap: 6px; }
+.saved li .go { flex: 1; min-width: 0; text-align: left; border: 0; background: none; padding: 4px 4px; font-weight: 500; color: var(--accent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.saved li .del { border: 0; background: none; color: var(--muted); padding: 2px 6px; }
+.privacy-note { font-size: 12.5px; padding: 8px 10px; border-radius: 6px; background: var(--accent-soft); }
+.privacy-note summary { color: var(--ink); font-size: 12.5px; font-weight: 600; }
+.privacy-note p { margin: 6px 0 0; }
+.pop .actions { margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.pop .actions button { font-size: 12px; padding: 4px 10px; }
+.toast { font-size: 12.5px; padding: 6px 10px; border-radius: 6px; background: var(--accent-soft); display: flex; gap: 8px; align-items: center; }
+.toast.err { background: var(--err-bg); color: var(--err-ink); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 
 <div id="app">
   <aside id="panel" aria-label="Map controls">
     <div class="brand">
-      <div><h1>Air Maps</h1><small>Airtable records on a Fairfax County map</small></div>
+      <div><h1>Air Maps</h1><small>Airtable views on a map</small></div>
       <div class="row" style="flex-wrap:nowrap"><span id="modeChip" class="chip example">Example data</span>
         <button id="panelClose" class="panel-close" type="button" aria-label="Close panel" title="Close panel">×</button></div>
     </div>
+    <div id="finder" class="finder" hidden></div>
     <div id="connectBox" class="section"></div>
+    <div class="section">
+      <h2>Find nearby</h2>
+      <div class="muted" style="font-size:12.5px">Click any pin and choose <b>Find nearby</b> to list records from another layer around it, or outline an area on the map.</div>
+      <div class="row"><button id="drawBtn" type="button">✎ Draw an area</button></div>
+    </div>
+    <div class="section">
+      <h2>Saved views</h2>
+      <div id="saved" class="section"></div>
+    </div>
     <div class="section">
       <div class="row"><h2 class="grow">Layers</h2><button id="addLayer" class="link" type="button">+ Add layer</button></div>
       <div id="sync" class="row muted sync" hidden></div>
       <div id="layers" class="section"></div>
     </div>
     <div class="section">
-      <h2>Boundaries</h2>
+      <h2>Reference boundaries · Fairfax County, VA</h2>
       <div id="bounds" class="bounds"></div>
     </div>
     <div id="editor" class="section" hidden></div>
+    <details class="privacy-note" id="privacy">
+      <summary>🔒 Your data stays in your browser</summary>
+      <p>Air Maps is a static web page. It has no server, database or account system of its own, so we can’t see your Airtable data.</p>
+      <p>Your browser talks to Airtable directly, using the access token you paste in. The token and your settings are kept only in this browser’s storage on this device. <b>Forget token</b> removes it.</p>
+      <p>Records you load are kept in this tab’s memory and are never sent anywhere. The only thing written back is a change you make yourself (Assign, or a field you change in a card), and it goes straight to Airtable.</p>
+      <p>The street map, boundaries and sample data are files on this same site, so no map company sees where you look. The page’s code library (MapLibre, from cdnjs) and fonts (Google Fonts) are ordinary downloads that carry none of your data. GitHub Pages hosts the site and keeps standard visit logs, like any website.</p>
+    </details>
     <details id="diagBox"><summary>Connection details</summary><pre id="diag" class="diag">Nothing yet.</pre></details>
     <div class="foot">Map data © OpenStreetMap contributors, Protomaps. Boundaries: Fairfax County GIS, US Census Bureau.</div>
   </aside>
@@ -269,7 +316,7 @@ function findArray(p, keys) {
 }
 function normTable(t) {
   const fields = (t.fields || []).map((f) => ({ id: f.id || f.name, name: f.name || f.id, type: f.type || '', options: f.options || {} }));
-  return { id: t.id, name: t.name || t.id, primaryFieldId: t.primaryFieldId || (fields[0] && fields[0].id), fields, views: (t.views || []).map((v) => ({ id: v.id, name: v.name || v.id, type: v.type })) };
+  return { id: t.id, name: t.name || t.id, primaryFieldId: t.primaryFieldId || (fields[0] && fields[0].id), fields, views: (t.views || []).map((v) => ({ id: v.id, name: v.name || v.id, type: v.type, visibleFieldIds: v.visibleFieldIds || null })) };
 }
 function normRecords(list, table) {
   const byName = new Map(table.fields.map((f) => [f.name, f.id]));
@@ -286,17 +333,26 @@ function normRecords(list, table) {
 let lastRequestAt = 0;
 async function paced() { const wait = lastRequestAt + 250 - Date.now(); lastRequestAt = Math.max(Date.now(), lastRequestAt + 250); if (wait > 0) await new Promise((r) => setTimeout(r, wait)); }
 function tokenSource(token) {
-  async function get(path, tries = 0) {
+  async function get(path, tries = 0, init) {
     await paced();
-    const r = await fetch('https://api.airtable.com/v0/' + path, { headers: { Authorization: 'Bearer ' + token } });
-    if (r.status === 429 && tries < 2) { await new Promise((res) => setTimeout(res, 30000)); return get(path, tries + 1); }
-    if (!r.ok) { const e = new Error(r.status === 401 ? 'Airtable rejected the token.' : `Airtable answered ${r.status}.`); e.code = 'http_' + r.status; throw e; }
+    const r = await fetch('https://api.airtable.com/v0/' + path, { ...(init || {}), headers: { Authorization: 'Bearer ' + token, ...(init ? { 'Content-Type': 'application/json' } : {}) } });
+    if (r.status === 429 && tries < 2) { await new Promise((res) => setTimeout(res, 30000)); return get(path, tries + 1, init); }
+    if (!r.ok) {
+      const e = new Error(r.status === 401 ? 'Airtable rejected the token.' : r.status === 403 && init ? 'Airtable didn’t allow the change. Give the Air Maps token the data.records:write scope (and edit access to this base).' : `Airtable answered ${r.status}.`);
+      e.code = 'http_' + r.status; throw e;
+    }
     return r.json();
   }
   return {
     kind: 'token',
     async listBases() { let out = [], offset; do { const p = await get('meta/bases' + (offset ? '?offset=' + offset : '')); out = out.concat(p.bases); offset = p.offset; } while (offset); return out.map((b) => ({ id: b.id, name: b.name })); },
-    async listTables(baseId) { const p = await get(`meta/bases/${baseId}/tables`); return p.tables.map(normTable); },
+    // include[]=visibleFieldIds tells us which fields each view shows, so popups can follow the view
+    async listTables(baseId) { let p; try { p = await get(`meta/bases/${baseId}/tables?include[]=visibleFieldIds`); } catch (e) { if (e.code === 'http_401') throw e; p = await get(`meta/bases/${baseId}/tables`); } return p.tables.map(normTable); },
+    // the only write Air Maps makes: change field values on one record, when you press Assign or change a field in a card
+    async update(baseId, table, recordId, fields) {
+      const p = await get(`${baseId}/${table.id}`, 0, { method: 'PATCH', body: JSON.stringify({ returnFieldsByFieldId: true, records: [{ id: recordId, fields }] }) });
+      return p.records && p.records[0];
+    },
     async listRecords(baseId, table, viewId, onPage) {
       let all = [], offset;
       do {
@@ -324,7 +380,7 @@ function exampleSource() {
     { id: 'fldPAddr', name: 'Address', type: 'singleLineText' },
     { id: 'fldPPrecincts', name: 'Precincts served', type: 'singleLineText' },
     { id: 'fldPDistrict', name: 'Supervisor district', type: 'singleLineText' },
-    { id: 'fldPVoters', name: 'Registered voters (est.)', type: 'number' },
+    { id: 'fldPVoters', name: 'Registered voters', type: 'number' },
     { id: 'fldPTarget', name: 'Target officers', type: 'number' },
     { id: 'fldPAssigned', name: 'Officers assigned', type: 'number' },
     { id: 'fldPMix', name: 'Party mix', type: 'singleLineText' },
@@ -337,7 +393,7 @@ function exampleSource() {
     sel('fldWStatus', 'Availability', [['Available', 'greenBright'], ['Not available', 'redBright'], ['No response', 'grayBright']]),
     sel('fldWAssigned', 'Assignment status', [['Assigned', 'tealBright'], ['Unassigned', 'yellowBright']]),
     sel('fldWRole', 'Role', [['Chief', 'purpleDark1'], ['Assistant chief', 'cyanDark1'], ['Officer', 'grayDark1']]),
-    { id: 'fldWAssign', name: 'Assignment', type: 'multipleRecordLinks' },
+    { id: 'fldWAssign', name: 'Assignment', type: 'multipleRecordLinks', options: { linkedTableId: 'tblExamplePlaces' } },
     { id: 'fldWMiles', name: 'Miles to assignment (straight line)', type: 'number' },
     { id: 'fldWHome', name: 'Home precinct', type: 'singleLineText' },
     { id: 'fldWLat', name: 'Latitude', type: 'number' }, { id: 'fldWLng', name: 'Longitude', type: 'number' },
@@ -347,6 +403,7 @@ function exampleSource() {
     { id: 'tblExampleWorkers', name: 'Poll workers', primaryFieldId: 'fldWName', fields: workerFields, views: [{ id: 'viwAllW', name: 'All workers' }] },
   ];
   let data = null;
+  const milesTo = (a, b) => Math.hypot((a[0] - b[0]) * 69 * Math.cos((a[1] * Math.PI) / 180), (a[1] - b[1]) * 69);
   const load = () => (data ??= fetch('example-data.json').then((r) => r.json()).then((d) => ({
     places: d.places.map((p) => ({ id: p.id, fields: { fldPName: p.name, fldPAddr: p.address, fldPPrecincts: p.precincts.map((id, i) => `${p.precinctNames[i]} (${id})`).join(', '),
       fldPDistrict: p.district, fldPVoters: p.voters, fldPTarget: p.target, fldPAssigned: p.assigned, fldPMix: p.mix, fldPStaffing: p.staffing, fldPLat: p.lat, fldPLng: p.lng } })),
@@ -358,12 +415,27 @@ function exampleSource() {
     async listBases() { return [{ id: 'appExample', name: 'Example elections base' }]; },
     async listTables() { return tables; },
     async listRecords(_b, table) { const d = await load(); return table.id === 'tblExamplePlaces' ? d.places : d.workers; },
+    // Changes in the example only touch this tab's copy (nothing is saved; a reload starts over).
+    // Stand-ins for what Airtable formulas would do: assignment status, miles and the site's staffing follow the link.
+    async update(_b, table, recordId, fields) {
+      const d = await load(); const rec = [...d.places, ...d.workers].find((r) => r.id === recordId); if (!rec) throw new Error('That record is gone.');
+      if (!('fldWAssign' in fields)) { Object.assign(rec.fields, fields); return rec; }
+      const w = rec, ids = fields.fldWAssign || [];
+      const was = (w.fields.fldWAssign || [])[0]; const now = ids[0];
+      w.fields.fldWAssign = ids; w.fields.fldWAssigned = now ? 'Assigned' : 'Unassigned'; w.fields.fldWRole = now ? (w.fields.fldWRole || 'Officer') : null;
+      const pl = now && d.places.find((r) => r.id === now); w.fields.fldWMiles = pl ? +milesTo([w.fields.fldWLng, w.fields.fldWLat], [pl.fields.fldPLng, pl.fields.fldPLat]).toFixed(1) : null;
+      for (const id of [was, now]) { const p = id && d.places.find((r) => r.id === id); if (!p) continue;
+        const mine = d.workers.filter((r) => (r.fields.fldWAssign || [])[0] === id), by = (x) => mine.filter((r) => r.fields.fldWParty === x).length;
+        p.fields.fldPAssigned = mine.length; p.fields.fldPMix = `${by('Democratic')} D · ${by('Republican')} R · ${by('Unaffiliated')} U`;
+        p.fields.fldPStaffing = mine.length < p.fields.fldPTarget ? 'Needs workers' : mine.length > p.fields.fldPTarget ? 'Over-assigned' : 'Fully staffed'; }
+      return w;
+    },
     defaultHidden: { 'ex-workers|fldWStatus': ['Not available', 'No response'] },
     defaultLayers: [
       { id: 'ex-places', baseId: 'appExample', baseName: 'Example elections base', tableId: 'tblExamplePlaces', tableName: 'Polling places', viewId: 'viwAll', viewName: 'November 2026 sites',
         location: { mode: 'latlng', lat: 'fldPLat', lng: 'fldPLng' }, colorField: 'fldPStaffing', filters: [], popupFields: ['fldPAddr', 'fldPPrecincts', 'fldPDistrict', 'fldPVoters', 'fldPTarget', 'fldPAssigned', 'fldPMix', 'fldPStaffing'], shape: 'square', visible: true },
       { id: 'ex-workers', baseId: 'appExample', baseName: 'Example elections base', tableId: 'tblExampleWorkers', tableName: 'Poll workers', viewId: 'viwAllW', viewName: 'All workers',
-        location: { mode: 'latlng', lat: 'fldWLat', lng: 'fldWLng' }, colorField: 'fldWParty', filters: ['fldWStatus', 'fldWAssigned'], popupFields: ['fldWParty', 'fldWStatus', 'fldWRole', 'fldWAssign', 'fldWMiles', 'fldWHome'], shape: 'circle', visible: true },
+        location: { mode: 'latlng', lat: 'fldWLat', lng: 'fldWLng' }, colorField: 'fldWParty', filters: ['fldWStatus', 'fldWAssigned'], popupFields: ['fldWParty', 'fldWStatus', 'fldWRole', 'fldWAssign', 'fldWMiles', 'fldWHome'], editFields: ['fldWStatus'], shape: 'circle', visible: true },
     ],
   };
 }
@@ -394,7 +466,7 @@ function renderConnect() {
       state.source.kind === 'token' ? el('button', { type: 'button', class: 'link', text: 'Forget token', onclick: () => { store.del('token'); useExample(); } }) : null));
     return;
   }
-  box.append(el('div', { class: 'note warn', text: 'These pins are made-up example records. Connect Airtable to map your own bases.' }));
+  box.append(el('div', { class: 'note warn', text: 'This demo shows real Fairfax County polling places with made-up poll workers. Connect Airtable to map your own views: any table with a location works.' }));
   if (inArtifact) {
     box.append(el('div', { class: 'note', text: 'This is a preview. The live Air Maps site connects to Airtable with your own access token.' }));
   } else {
@@ -402,7 +474,7 @@ function renderConnect() {
     box.append(el('label', { class: 'field', for: 'tokenInput' }, 'Airtable personal access token', inp),
       el('div', { class: 'row' }, el('button', { type: 'button', class: 'primary', text: 'Connect', onclick: () => { const t = inp.value.trim(); if (t) { store.set('token', t); useToken(t); } } }),
         el('a', { href: 'https://airtable.com/create/tokens', target: '_blank', rel: 'noopener', text: 'Make a token' })));
-    box.append(el('div', { class: 'muted', style: 'font-size:12px', text: 'Name the token “Air Maps”, give it the data.records:read and schema.bases:read scopes, and add the bases you want to map. It stays in this browser only.' }));
+    box.append(el('div', { class: 'muted', style: 'font-size:12px', text: 'Name the token “Air Maps”, give it the data.records:read and schema.bases:read scopes (add data.records:write to use Assign), and add the bases you want to map. It stays in this browser only.' }));
     if (state.connectorError) box.append(el('div', { class: 'note err', text: state.connectorError }));
   }
 }
@@ -411,10 +483,10 @@ function explain(e) { return (e && e.message) || 'Something went wrong talking t
 
 async function useToken(t) {
   state.connectorError = null;
-  try { const src = tokenSource(t); await src.listBases(); state.source = src; store.set('mode', 'token'); state.layers = store.get('layers:token', []); renderConnect(); renderLayers(); clearMapData(); if (!state.layers.length) openEditor(null); else loadAll(); }
+  try { const src = tokenSource(t); await src.listBases(); state.source = src; store.set('mode', 'token'); state.layers = store.get('layers:token', []); closeFinder(); renderConnect(); renderLayers(); renderSaved(); clearMapData(); if (!state.layers.length) openEditor(null); else loadAll(); }
   catch (e) { state.connectorError = e.message + (e.code === 'http_401' ? ' Check that it has data.records:read and schema.bases:read scopes and access to your base.' : ''); renderConnect(); }
 }
-function useExample() { state.lastSync = null; if (!state.hidden) state.hidden = { ...state.example.defaultHidden }; state.source = state.example; state.layers = state.example.defaultLayers.map((l) => ({ ...l })); store.set('mode', 'example'); renderConnect(); renderLayers(); clearMapData(); loadAll(); }
+function useExample() { state.lastSync = null; if (!state.hidden) state.hidden = { ...state.example.defaultHidden }; state.source = state.example; state.layers = state.example.defaultLayers.map((l) => ({ ...l })); store.set('mode', 'example'); closeFinder(); renderConnect(); renderLayers(); renderSaved(); clearMapData(); loadAll(); }
 function saveLayers() { if (state.source && state.source.kind !== 'example') store.set('layers:' + state.source.kind, state.layers); }
 
 /* ---------- layer list + legend ---------- */
@@ -503,7 +575,7 @@ async function openEditor(layer) {
     const t = tables.find((x) => x.id === draft.tableId);
     if (!t) return finish();
     if (!t.fields.length) form.append(el('div', { class: 'note warn', text: 'Airtable did not send this table’s fields. Open Connection details and send them to whoever set this up.' }));
-    const [, vLab] = sel('ed-view', 'View (filters and sorts come from Airtable)', [opt('', 'All records'), ...t.views.map((v) => opt(v.id, v.name, v.id === draft.viewId))], (e) => { draft.viewId = e.target.value; });
+    const [, vLab] = sel('ed-view', 'View (filters and sorts come from Airtable)', [opt('', 'All records'), ...t.views.map((v) => opt(v.id, v.name, v.id === draft.viewId))], (e) => { draft.viewId = e.target.value; draft.fieldsFromView = !!draft.viewId; render(); });
     form.append(vLab);
 
     // location
@@ -537,15 +609,30 @@ async function openEditor(layer) {
     const [, sLab] = sel('ed-shape', 'Pin shape', [opt('circle', 'Circle', draft.shape === 'circle'), opt('square', 'Diamond', draft.shape === 'square')], (e) => (draft.shape = e.target.value));
     form.append(sLab);
 
-    // popup fields
+    // popup fields: by default, whatever the view shows
+    const vf = draft.viewId ? viewFields(t, draft.viewId, draft.location) : null;
+    if (draft.viewId && draft.fieldsFromView == null) draft.fieldsFromView = true;
+    if (vf) { const cb = el('input', { type: 'checkbox', id: 'ed-fromview', onchange: (e) => { draft.fieldsFromView = e.target.checked; if (e.target.checked) draft.popupFields = vf; render(); } });
+      cb.checked = !!draft.fieldsFromView; form.append(el('label', { class: 'row', for: 'ed-fromview', style: 'font-size:13px;flex-wrap:nowrap' }, cb, 'Card shows the fields visible in this view'));
+      if (draft.fieldsFromView) draft.popupFields = vf; }
     const checks = el('div', { class: 'checks', id: 'ed-popup' });
     for (const f of t.fields) {
       if (f.id === t.primaryFieldId) continue;
       const cb = el('input', { type: 'checkbox', id: 'pf-' + f.id, onchange: (e) => { const s = new Set(draft.popupFields); e.target.checked ? s.add(f.id) : s.delete(f.id); draft.popupFields = t.fields.map((x) => x.id).filter((id) => s.has(id)); } });
-      cb.checked = draft.popupFields.includes(f.id);
+      cb.checked = draft.popupFields.includes(f.id); if (vf && draft.fieldsFromView) cb.disabled = true;
       checks.append(el('label', { for: 'pf-' + f.id }, cb, f.name));
     }
     form.append(el('div', { class: 'field' }, el('span', { class: 'field', text: 'Show in the pin’s card' }), checks));
+    // fields people may change from the map (written straight back to Airtable)
+    const editable = t.fields.filter((f) => f.type === 'singleSelect' || f.type === 'checkbox');
+    if (editable.length) {
+      const ec = el('div', { class: 'checks', id: 'ed-edit' });
+      for (const f of editable) { const cb = el('input', { type: 'checkbox', id: 'ef-' + f.id, onchange: (e) => { const s2 = new Set(draft.editFields || []); e.target.checked ? s2.add(f.id) : s2.delete(f.id); draft.editFields = editable.map((x) => x.id).filter((id) => s2.has(id)); } });
+        cb.checked = (draft.editFields || []).includes(f.id); ec.append(el('label', { for: 'ef-' + f.id }, cb, f.name)); }
+      form.append(el('div', { class: 'field' }, el('span', { class: 'field', text: 'Fields people can change from the card (needs the data.records:write scope)' }), ec));
+    }
+    const links = t.fields.filter((f) => f.type === 'multipleRecordLinks');
+    if (links.length) form.append(el('div', { class: 'muted', style: 'font-size:12px', text: `Link fields (${links.map((f) => f.name).join(', ')}) can be set with Assign under Find nearby, when the linked table is also on the map.` }));
     finish(t);
   }
   function finish(t) {
@@ -581,6 +668,7 @@ async function loadLayer(layer, fit, quiet) {
     const table = tables.find((t) => t.id === layer.tableId);
     if (!table) throw new Error('This table is gone or renamed in Airtable. Edit the layer to pick it again.');
     ld.table = table;
+    if (layer.fieldsFromView) { const pf = viewFields(table, layer.viewId, layer.location); if (pf) layer.popupFields = pf; }
     const recs = await src.listRecords(layer.baseId, table, layer.viewId, (n) => { ld.progress = n; renderLayers(); });
     if (state.source !== src) return;
     for (const r of recs) { recordIndex.set(r.id, fmt(r.fields[table.primaryFieldId], null) || r.id); }
@@ -588,7 +676,7 @@ async function loadLayer(layer, fit, quiet) {
     ld.records = recs;
   } catch (e) { ld.error = explain(e); diag('load failed: ' + (e.code || '') + ' ' + (e.message || '')); if (quiet && prev && !prev.error) return; }
   if (state.source !== src) return;
-  ld.loading = false; state.loaded.set(layer.id, ld); if (src.changedSince) state.lastSync = new Date(); renderLayers(); drawAll(); renderSync();
+  ld.loading = false; state.loaded.set(layer.id, ld); if (src.changedSince) state.lastSync = new Date(); renderLayers(); drawAll(); renderSync(); if (finder.active) renderFinder();
   if (fit) fitTo([layer]);
 }
 async function loadAll() { await Promise.all(state.layers.map((l) => loadLayer(l, false))); fitTo(state.layers); }
@@ -675,7 +763,7 @@ const map = new maplibregl.Map({
 map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
 map.addControl(new maplibregl.ScaleControl({ unit: 'imperial' }), 'bottom-right');
 fetch('basemap-layers.json').then((r) => r.json()).then((j) => { basemapLayers = j; restyle(); }).catch(() => diag('street map style did not load'));
-map.on('style.load', () => { state.mapReady = true; addPinImages(); addBoundaries(); drawAll(); });
+map.on('style.load', () => { state.mapReady = true; addPinImages(); addBoundaries(); drawAll(); addFinderLayers(); });
 fetch('boundaries.json').then((r) => r.json()).then((j) => { boundaryData = j; if (state.mapReady) { addBoundaries(); drawAll(); } }).catch(() => diag('boundaries did not load'));
 map.on('styleimagemissing', (e) => { if (!map.hasImage(e.id)) map.addImage(e.id, { width: 1, height: 1, data: new Uint8Array(4) }); });
 new MutationObserver(() => restyle()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
@@ -795,6 +883,7 @@ function applyVisibility() {
     const add = (prop, fid) => { const h = [...hiddenSet(layer, fid)].map((n) => (n === '(empty)' ? '' : n)); if (h.length) conds.push(['!', ['in', ['get', prop], ['literal', h]]]); };
     if (layer.colorField) add('choice', layer.colorField);
     (layer.filters || []).forEach((fid, i) => add('f' + i, fid));
+    if (finder.active && layer === targetLayer()) { conds.length = 0; conds.push(['in', ['get', 'rid'], ['literal', finder.ids || []]]); }
     map.setFilter(id, conds.length ? ['all', ...conds] : null);
   }
 }
@@ -805,14 +894,16 @@ function pinAt(point) {
   const box = [[point.x - 6, point.y - 6], [point.x + 6, point.y + 6]];
   return map.queryRenderedFeatures(box, { layers: ids })[0] || null;
 }
-map.on('mousemove', (e) => { if (state.mapReady) map.getCanvas().style.cursor = pinAt(e.point) ? 'pointer' : ''; });
+map.on('mousemove', (e) => { if (!state.mapReady) return; if (draw.on) { draw.hover = [e.lngLat.lng, e.lngLat.lat]; drawFinder(); return; } map.getCanvas().style.cursor = pinAt(e.point) ? 'pointer' : ''; });
+map.on('dblclick', (e) => { if (draw.on) { e.preventDefault(); finishDraw(); } });
 map.on('click', (e) => {
   if (!state.mapReady) return;
+  if (draw.on) { drawClick(e); return; }
   const f = pinAt(e.point);
   if (f) {
     const layer = state.layers.find((l) => l.id === f.properties.layer); const ld = layer && state.loaded.get(layer.id); if (!ld) return;
     const rec = ld.located.find((r) => r.id === f.properties.rid); if (!rec) return;
-    new maplibregl.Popup({ offset: 10, maxWidth: '300px' }).setLngLat(f.geometry.coordinates).setDOMContent(popupContent(layer, ld.table, rec)).addTo(map);
+    openPopup(layer, ld.table, rec);
     return;
   }
   if (!boundsOn.precincts || !map.getLayer('bd-precinct-hit')) return;
@@ -821,13 +912,31 @@ map.on('click', (e) => {
 });
 function popupContent(layer, table, rec) {
   const dl = el('dl');
-  for (const fid of layer.popupFields || []) {
+  for (const fid of (layer.popupFields || []).filter((x) => !(layer.editFields || []).includes(x) || !state.source.update)) {
     const field = table.fields.find((x) => x.id === fid); if (!field) continue;
     const v = fmt(rec.fields[fid], field); if (v == null) continue;
     dl.append(el('dt', { text: field.name }), el('dd', { text: v }));
   }
   const title = fmt(rec.fields[table.primaryFieldId], null) || 'Untitled record';
+  if (finder.place && layer === targetLayer()) dl.append(el('dt', { text: 'From ' + finder.place.title }), el('dd', { text: miles(rec.ll, finder.place.ll).toFixed(1) + ' mi (straight line)' }));
   const box = el('div', { class: 'pop' }, el('div', { class: 'pop-layer', text: layer.tableName }), el('div', { class: 'pop-title', text: title }), dl);
+  // fields people can change from the map (chosen per layer): single selects and checkboxes
+  const canWrite = !!state.source.update && /^(app|appExample)/.test(layer.baseId);
+  for (const fid of canWrite ? layer.editFields || [] : []) {
+    const f = table.fields.find((x) => x.id === fid); if (!f) continue; const cur = rec.fields[fid];
+    if (f.type === 'singleSelect') {
+      const sel = el('select', { 'aria-label': f.name, onchange: (e) => writeField(layer, rec, fid, e.target.value || null, choiceName(cur), `${title}: ${f.name} → ${e.target.value || 'empty'}`) },
+        el('option', { value: '', text: '—' }), ((f.options && f.options.choices) || []).map((c) => { const o = el('option', { value: c.name, text: c.name }); if (choiceName(cur) === c.name) o.selected = true; return o; }));
+      dl.append(el('dt', { text: f.name }), el('dd', {}, sel));
+    } else if (f.type === 'checkbox') {
+      const cb = el('input', { type: 'checkbox', 'aria-label': f.name, onchange: (e) => writeField(layer, rec, fid, e.target.checked, !!cur, `${title}: ${f.name} ${e.target.checked ? 'checked' : 'unchecked'}`) }); cb.checked = !!cur;
+      dl.append(el('dt', { text: f.name }), el('dd', {}, cb));
+    }
+  }
+  const acts = el('div', { class: 'actions' });
+  if (state.layers.some((l) => l !== layer)) acts.append(el('button', { type: 'button', class: 'primary', text: 'Find nearby', onclick: () => { closePopups(); openFinder({ layerId: layer.id, id: rec.id, ll: rec.ll, title }); } }));
+  if (finder.place && layer === targetLayer() && linkField() && state.source.update) acts.append(assignButton(rec));
+  if (acts.childNodes.length) box.append(acts);
   if (/^app[A-Za-z0-9]{14}$/.test(layer.baseId) && /^tbl[A-Za-z0-9]{14}$/.test(table.id) && /^rec[A-Za-z0-9]{14}$/.test(rec.id))
     box.append(el('a', { class: 'open', href: `https://airtable.com/${layer.baseId}/${table.id}/${rec.id}`, target: '_blank', rel: 'noopener', text: 'Open in Airtable ↗' }));
   return box;
@@ -840,15 +949,215 @@ function fitTo(layers) {
   map.fitBounds(b, { padding: { top: 48, bottom: 48, left: open && wide ? 380 : 48, right: 60 }, maxZoom: 14, duration: 600 });
 }
 
+/* ===================================================================
+   Nearby: focus any pin, list records from another layer near it (radius or drawn area),
+   and, when that layer's table links to the focused record's table, link them with one click.
+   Nothing here knows about elections: it works from layers, fields and links.
+   =================================================================== */
+const finder = { active: false, place: null, target: null, radius: store.get('radius', 3), area: null, hidden: null, unlinkedOnly: true, ids: [], last: null };
+const draw = { on: false, pts: [], hover: null };
+function layerById(id) { return state.layers.find((l) => l.id === id) || null; }
+function focusLayer() { return finder.place ? layerById(finder.place.layerId) : null; }
+function targetLayer() { return layerById(finder.target) || state.layers.find((l) => l !== focusLayer()) || null; }
+function miles(a, b) { return Math.hypot((a[0] - b[0]) * 69 * Math.cos((a[1] * Math.PI) / 180), (a[1] - b[1]) * 69); }
+function inPoly(pt, ring) { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, yi] = ring[i], [xj, yj] = ring[j];
+  if ((yi > pt[1]) !== (yj > pt[1]) && pt[0] < ((xj - xi) * (pt[1] - yi)) / (yj - yi) + xi) c = !c; } return c; }
+function circleRing(c, mi) { const out = []; for (let i = 0; i <= 64; i++) { const a = (i / 64) * 2 * Math.PI; out.push([c[0] + (mi / (69 * Math.cos((c[1] * Math.PI) / 180))) * Math.cos(a), c[1] + (mi / 69) * Math.sin(a)]); } return out; }
+function recTitle(layer, r) { const ld = state.loaded.get(layer.id); return (ld && ld.table && fmt(r.fields[ld.table.primaryFieldId], null)) || 'Untitled record'; }
+function linkIds(v) { return (Array.isArray(v) ? v : v ? [v] : []).map((x) => (typeof x === 'object' ? x.id : x)).filter(Boolean); }
+// a link field on the target layer's table that points at the focused record's table (what Assign writes)
+function linkField() {
+  const t = targetLayer(), f = focusLayer(); const tt = t && state.loaded.get(t.id)?.table; if (!tt || !f) return null;
+  return tt.fields.find((x) => x.type === 'multipleRecordLinks' && x.options && x.options.linkedTableId === f.tableId) || null;
+}
+function filterFields(layer) { return [layer.colorField, ...(layer.filters || [])].filter((v, i, a) => v && a.indexOf(v) === i); }
+function fHidden(layer, fid) { return new Set((finder.hidden || {})[layer.id + '|' + fid] || []); }
+function candidates() {
+  const layer = targetLayer(); const ld = layer && state.loaded.get(layer.id); if (!ld || !ld.located) return [];
+  const fids = filterFields(layer), link = linkField(), out = [];
+  for (const r of ld.located) {
+    if (finder.place && r.id === finder.place.id) continue;
+    if (fids.some((fid) => fHidden(layer, fid).has(choiceName(r.fields[fid]) ?? '(empty)'))) continue;
+    if (link && finder.unlinkedOnly && linkIds(r.fields[link.id]).length) continue;
+    const d = finder.place ? miles(r.ll, finder.place.ll) : null;
+    if (finder.area) { if (!inPoly(r.ll, finder.area)) continue; }
+    else if (finder.place && finder.radius && d > finder.radius) continue;
+    out.push({ r, d });
+  }
+  out.sort((a, b) => (a.d != null ? a.d - b.d : recTitle(layer, a.r).localeCompare(recTitle(layer, b.r))));
+  return out;
+}
+function setTarget(id) { finder.target = id; const t = targetLayer(); finder.hidden = t ? Object.fromEntries(filterFields(t).map((fid) => [t.id + '|' + fid, [...hiddenSet(t, fid)]])) : {}; }
+function openFinder(place, keep) {
+  if (state.layers.length < 1) return;
+  finder.active = true; finder.place = place || null;
+  if (!keep) { if (place) finder.area = null; finder.last = null; }
+  if (!keep || !finder.hidden) { const cur = layerById(finder.target); setTarget(cur && cur !== focusLayer() ? cur.id : (state.layers.find((l) => l !== focusLayer()) || {}).id); }
+  const t = targetLayer(); if (t && t.visible === false) { t.visible = true; saveLayers(); renderLayers(); }
+  setPanel(true); renderFinder(); $('panel').scrollTop = 0;
+  if (place) { const b = new maplibregl.LngLatBounds(place.ll, place.ll); if (!finder.area) for (const p of circleRing(place.ll, finder.radius || 5)) b.extend(p); else for (const p of finder.area) b.extend(p); fitBox(b); }
+  else if (finder.area) { const b = new maplibregl.LngLatBounds(finder.area[0], finder.area[0]); for (const p of finder.area) b.extend(p); fitBox(b); }
+}
+function closeFinder() { finder.active = false; finder.place = null; finder.area = null; finder.ids = []; finder.last = null; if (draw.on) endDraw(); const f = $('finder'); if (f) { f.hidden = true; f.replaceChildren(); } drawFinder(); applyVisibility(); }
+function fitBox(b) { const open = !$('app').classList.contains('closed'), wide = !matchMedia('(max-width: 760px)').matches; map.fitBounds(b, { padding: { top: 48, bottom: 48, left: open && wide ? 380 : 40, right: 60 }, maxZoom: 15, duration: 600 }); }
+function closePopups() { document.querySelectorAll('.maplibregl-popup').forEach((p) => p.remove()); }
+function openPopup(layer, table, rec) { closePopups(); new maplibregl.Popup({ offset: 10, maxWidth: '300px' }).setLngLat(rec.ll).setDOMContent(popupContent(layer, table, rec)).addTo(map); }
+function focusRecord(layer, r) { const ld = state.loaded.get(layer.id); map.easeTo({ center: r.ll, zoom: Math.max(map.getZoom(), 13.5), duration: 500 }); openPopup(layer, ld.table, r); }
+function focusFacts() {
+  const p = focusLayer(); const ld = p && state.loaded.get(p.id); if (!ld) return null;
+  const rec = ld.located.find((r) => r.id === finder.place.id); if (!rec) return null;
+  const dl = el('dl', { class: 'facts' });
+  for (const fid of (p.popupFields || []).slice(0, 6)) { const f = ld.table.fields.find((x) => x.id === fid); const v = f && fmt(rec.fields[fid], f); if (v != null) dl.append(el('dt', { text: f.name }), el('dd', { text: v })); }
+  return dl;
+}
+function assignButton(r) {
+  const link = linkField(); const cur = linkIds(r.fields[link.id]); const here = cur.includes(finder.place.id);
+  return el('button', { type: 'button', class: 'assign' + (here ? '' : ' primary'), text: here ? 'Assigned ✓' : cur.length ? 'Move here' : 'Assign',
+    title: here ? `${link.name} is already ${finder.place.title}` : `Set ${link.name} to ${finder.place.title}`, disabled: here || null,
+    onclick: (e) => { e.stopPropagation(); writeField(targetLayer(), r, link.id, [finder.place.id], cur, `${recTitle(targetLayer(), r)} → ${finder.place.title}`); } });
+}
+// The one kind of write Air Maps makes: set one field on one record. Undo puts the old value back.
+async function writeField(layer, r, fid, value, prev, label) {
+  const ld = state.loaded.get(layer.id); if (!ld) return;
+  const say = (t) => { finder.last = t; if (finder.active) renderFinder(); else status(t.text, t.err ? 6000 : 3500); };
+  say({ text: 'Saving to Airtable…' });
+  try {
+    await state.source.update(layer.baseId, ld.table, r.id, { [fid]: value });
+    say(label === 'undone' ? { text: 'Undone.' } : { text: label ? `Saved: ${label}.` : 'Saved.', undo: () => writeField(layer, r, fid, prev, value, 'undone') });
+    closePopups();
+    await Promise.all(state.layers.map((l) => loadLayer(l, false, true)));
+  } catch (e) { say({ text: explain(e), err: true }); diag('write failed: ' + (e.code || '') + ' ' + e.message); }
+  if (finder.active) renderFinder();
+}
+function renderFinder() {
+  const box = $('finder'); if (!finder.active) { box.hidden = true; return; }
+  const t = targetLayer(); const tl = t && state.loaded.get(t.id); box.hidden = false;
+  const list = candidates(); finder.ids = list.map((c) => c.r.id);
+  const kids = [el('div', { class: 'finder-head' },
+    el('div', { class: 't' }, el('h2', { text: finder.place ? 'Nearby' : 'In an area' }), el('b', { text: finder.place ? finder.place.title : finder.area ? 'Drawn area' : 'Draw an area' })),
+    el('button', { type: 'button', text: 'Done', onclick: closeFinder }))];
+  const facts = finder.place && focusFacts(); if (facts && facts.childNodes.length) kids.push(facts);
+  const others = state.layers.filter((l) => l !== focusLayer());
+  if (others.length > 1) { const s = el('select', { id: 'fx-target', onchange: (e) => { setTarget(e.target.value); renderFinder(); } }, others.map((l) => { const o = el('option', { value: l.id, text: l.tableName + (l.viewName && l.viewName !== 'All records' ? ' · ' + l.viewName : '') }); if (l === t) o.selected = true; return o; }));
+    kids.push(el('label', { class: 'field', for: 'fx-target' }, 'Show', s)); }
+  if (finder.place) kids.push(el('div', { class: 'filter' }, el('div', { class: 'layer-sub', text: finder.area ? 'Distance (off while an area is drawn)' : 'Within (straight line)' }),
+    el('div', { class: 'seg' }, [1, 2, 3, 5, 10, 0].map((m) => el('button', { type: 'button', 'aria-pressed': String(!finder.area && finder.radius === m), disabled: finder.area ? true : null, text: m ? m + ' mi' : 'Any',
+      onclick: () => { finder.radius = m; store.set('radius', m); renderFinder(); } })))));
+  kids.push(el('div', { class: 'row' }, el('button', { type: 'button', text: finder.area ? '✎ Redraw area' : '✎ Draw an area', onclick: startDraw }),
+    finder.area ? el('button', { type: 'button', class: 'link', text: 'Clear area', onclick: () => { finder.area = null; renderFinder(); } }) : null));
+  const link = linkField();
+  if (t && tl && tl.table) {
+    if (link) { const cb = el('input', { type: 'checkbox', id: 'fx-unlinked', onchange: (e) => { finder.unlinkedOnly = e.target.checked; renderFinder(); } }); cb.checked = finder.unlinkedOnly;
+      kids.push(el('label', { class: 'row', for: 'fx-unlinked', style: 'font-size:13px;flex-wrap:nowrap' }, cb, `Only records with an empty ${link.name}`)); }
+    for (const fid of filterFields(t)) { const fc = layerChoices(t, fid); if (!fc) continue; const h = fHidden(t, fid);
+      kids.push(el('div', { class: 'filter' }, el('div', { class: 'layer-sub', text: 'Include: ' + fc.field.name }),
+        el('div', { class: 'chips' }, fc.list.map((c) => el('button', { type: 'button', class: 'fchip', 'aria-pressed': String(!h.has(c.name)), onclick: () => {
+          const k = t.id + '|' + fid; h.has(c.name) ? h.delete(c.name) : h.add(c.name); finder.hidden = { ...finder.hidden, [k]: [...h] }; renderFinder(); } }, c.name)))));
+    }
+  }
+  if (finder.last) kids.push(el('div', { class: 'toast' + (finder.last.err ? ' err' : '') }, el('span', { class: 'grow', text: finder.last.text }),
+    finder.last.undo ? el('button', { type: 'button', class: 'link', text: 'Undo', onclick: finder.last.undo }) : null));
+  if (!t) kids.push(el('div', { class: 'muted', text: 'Add another layer to search near this one.' }));
+  else if (tl && tl.loading) kids.push(el('div', { class: 'muted', text: 'Loading…' }));
+  else {
+    kids.push(el('div', { class: 'layer-sub', text: `${list.length.toLocaleString('en-US')} ${t.tableName.toLowerCase()}` + (list.length > 150 ? ' · showing the first 150' : '') }));
+    const color = layerChoices(t);
+    const sub = (t.popupFields || []).filter((fid) => fid !== t.colorField && (!link || fid !== link.id)).slice(0, 2);
+    if (list.length) kids.push(el('ul', { class: 'cands' }, list.slice(0, 150).map(({ r, d }) => {
+      const cn = t.colorField ? choiceName(r.fields[t.colorField]) : null; const c = color && color.list.find((x) => x.name === (cn ?? '(empty)'));
+      const extra = tl ? sub.map((fid) => fmt(r.fields[fid], tl.table.fields.find((f) => f.id === fid))).filter(Boolean) : [];
+      return el('li', {}, el('button', { type: 'button', class: 'who', onclick: () => focusRecord(t, r) }, shapeSwatch(t.shape, c ? c.color : DEFAULT_LAYER_COLOR[0]),
+        el('span', { class: 'nm' }, recTitle(t, r), el('small', { text: [d != null ? d.toFixed(1) + ' mi' : null, cn, ...extra].filter(Boolean).join(' · ') }))),
+        finder.place && link && t.editable !== false && state.source.update ? assignButton(r) : null);
+    })));
+    else kids.push(el('div', { class: 'muted', style: 'font-size:12.5px', text: finder.place || finder.area ? 'Nothing matches. Try a wider distance or include more values.' : '' }));
+    if (finder.place && !link && tl && tl.table) kids.push(el('div', { class: 'muted', style: 'font-size:12px', text: `To assign from here, give ${t.tableName} a link field to ${focusLayer().tableName}.` }));
+  }
+  kids.push(el('div', { class: 'row' }, el('button', { type: 'button', class: 'link', text: 'Save this search…', onclick: () => { const i = $('saveName'); if (i) { i.focus(); i.scrollIntoView({ block: 'nearest' }); } } })));
+  box.replaceChildren(...kids);
+  drawFinder(); applyVisibility();
+}
+// map overlays: radius ring, drawn area, area being drawn, focus ring on the polling place
+function addFinderLayers() {
+  if (!state.mapReady || map.getSource('fx')) return;
+  map.addSource('fx', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+  const ac = isDark() ? '#5bb8cc' : '#0f5f73';
+  map.addLayer({ id: 'fx-fill', type: 'fill', source: 'fx', filter: ['==', ['get', 'k'], 'area'], paint: { 'fill-color': ac, 'fill-opacity': 0.08 } });
+  map.addLayer({ id: 'fx-line', type: 'line', source: 'fx', filter: ['in', ['get', 'k'], ['literal', ['area', 'ring', 'draft']]],
+    paint: { 'line-color': ac, 'line-width': 2, 'line-dasharray': ['case', ['==', ['get', 'k'], 'area'], ['literal', [1, 0]], ['literal', [2, 2]]] } });
+  map.addLayer({ id: 'fx-vertex', type: 'circle', source: 'fx', filter: ['==', ['get', 'k'], 'vertex'], paint: { 'circle-radius': 4, 'circle-color': '#ffffff', 'circle-stroke-color': ac, 'circle-stroke-width': 2 } });
+  map.addLayer({ id: 'fx-focus', type: 'circle', source: 'fx', filter: ['==', ['get', 'k'], 'focus'], paint: { 'circle-radius': 16, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': ac, 'circle-stroke-width': 3 } });
+  drawFinder();
+}
+function drawFinder() {
+  if (!state.mapReady || !map.getSource('fx')) return;
+  const f = []; const F = (k, g) => f.push({ type: 'Feature', properties: { k }, geometry: g });
+  if (finder.active && finder.place) { F('focus', { type: 'Point', coordinates: finder.place.ll }); if (!finder.area && finder.radius) F('ring', { type: 'LineString', coordinates: circleRing(finder.place.ll, finder.radius) }); }
+  if (finder.active && finder.area && !draw.on) F('area', { type: 'Polygon', coordinates: [[...finder.area, finder.area[0]]] });
+  if (draw.on) { const pts = draw.hover ? [...draw.pts, draw.hover] : draw.pts; if (pts.length > 1) F('draft', { type: 'LineString', coordinates: pts.length > 2 ? [...pts, pts[0]] : pts }); for (const p of draw.pts) F('vertex', { type: 'Point', coordinates: p }); }
+  map.getSource('fx').setData({ type: 'FeatureCollection', features: f });
+  for (const id of ['fx-fill', 'fx-line', 'fx-vertex', 'fx-focus']) if (map.getLayer(id)) map.moveLayer(id);
+}
+function startDraw() {
+  draw.on = true; draw.pts = []; draw.hover = null; map.doubleClickZoom.disable(); map.getCanvas().style.cursor = 'crosshair'; closePopups();
+  if (matchMedia('(max-width: 760px)').matches) setPanel(false);
+  status('Click points around the area. Click the first point (or double-click) to finish. Esc cancels.'); drawFinder();
+}
+function drawClick(e) {
+  const p = [e.lngLat.lng, e.lngLat.lat];
+  if (draw.pts.length >= 3) { const a = map.project(draw.pts[0]); if (Math.hypot(a.x - e.point.x, a.y - e.point.y) < 12) { finishDraw(); return; } }
+  const last = draw.pts[draw.pts.length - 1]; if (!last || last[0] !== p[0] || last[1] !== p[1]) draw.pts.push(p); drawFinder();
+}
+function finishDraw() { const pts = draw.pts.slice(); endDraw(); if (pts.length < 3) { status('An area needs at least 3 points', 3000); return; } finder.area = pts; if (!finder.active) { finder.hidden = null; openFinder(null, false); finder.area = pts; renderFinder(); } else { setPanel(true); renderFinder(); } }
+function endDraw() { draw.on = false; draw.pts = []; draw.hover = null; status(''); map.getCanvas().style.cursor = ''; setTimeout(() => map.doubleClickZoom.enable(), 0); drawFinder(); }
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && draw.on) endDraw(); });
+$('drawBtn').addEventListener('click', startDraw);
+
+/* ---------- saved views (kept in this browser) ---------- */
+function savedKey() { return 'saved:' + (state.source ? state.source.kind : 'example'); }
+function snapshot() {
+  return { hidden: state.hidden || {}, bounds: { ...boundsOn }, visible: Object.fromEntries(state.layers.map((l) => [l.id, l.visible !== false])),
+    finder: finder.active ? { place: finder.place, target: finder.target, radius: finder.radius, area: finder.area, hidden: finder.hidden, unlinkedOnly: finder.unlinkedOnly } : null,
+    camera: { center: map.getCenter().toArray(), zoom: map.getZoom() } };
+}
+function applySaved(v) {
+  state.hidden = v.hidden || {}; store.set('hidden2', state.hidden);
+  Object.assign(boundsOn, v.bounds || {}); store.set('bounds', boundsOn); renderBounds(); applyBounds();
+  for (const l of state.layers) if (v.visible && l.id in v.visible) l.visible = v.visible[l.id]; saveLayers();
+  closeFinder();
+  if (v.finder) { Object.assign(finder, { target: v.finder.target, radius: v.finder.radius ?? 3, area: v.finder.area || null, hidden: v.finder.hidden || null, unlinkedOnly: v.finder.unlinkedOnly !== false }); openFinder(v.finder.place, true); }
+  renderLayers(); applyVisibility();
+  if (v.camera && !v.finder) map.easeTo({ center: v.camera.center, zoom: v.camera.zoom, duration: 500 });
+}
+function renderSaved() {
+  const box = $('saved'); const list = store.get(savedKey(), []);
+  const name = el('input', { type: 'text', id: 'saveName', placeholder: 'Name this view', maxlength: '60' });
+  const save = () => { const n = name.value.trim(); if (!n) { name.focus(); return; } const all = store.get(savedKey(), []).filter((x) => x.name !== n); all.push({ name: n, at: Date.now(), view: snapshot() }); store.set(savedKey(), all); renderSaved(); status('Saved “' + n + '”', 2500); };
+  name.addEventListener('keydown', (e) => { if (e.key === 'Enter') save(); });
+  box.replaceChildren(
+    list.length ? el('ul', { class: 'saved' }, list.map((s) => el('li', {}, el('button', { type: 'button', class: 'go', text: s.name, title: 'Open this view', onclick: () => applySaved(s.view) }),
+      el('button', { type: 'button', class: 'del', 'aria-label': 'Delete ' + s.name, title: 'Delete', text: '×', onclick: () => { store.set(savedKey(), store.get(savedKey(), []).filter((x) => x.name !== s.name)); renderSaved(); } })))) :
+      el('div', { class: 'muted', style: 'font-size:12.5px', text: 'Save the current filters, boundaries and search to come back to them. Saved views live in this browser.' }),
+    el('div', { class: 'row', style: 'flex-wrap:nowrap' }, name, el('button', { type: 'button', text: 'Save', onclick: save })));
+}
+
+/* ---------- popups follow the fields a view shows ---------- */
+function viewFields(t, viewId, loc) {
+  const v = t.views.find((x) => x.id === viewId); const ids = v && v.visibleFieldIds; if (!ids) return null;
+  const skip = new Set([t.primaryFieldId, loc && loc.lat, loc && loc.lng, loc && loc.field].filter(Boolean));
+  return ids.filter((id) => !skip.has(id) && t.fields.some((f) => f.id === id && !/geo ?cache|^lat(itude)?$|^(lng|lon|long|longitude)$/i.test(f.name)));
+}
 /* ---------- boot ---------- */
-function setPanel(open) { $('app').classList.toggle('closed', !open); store.set('panelOpen', open); map.triggerRepaint(); }
-$('panel').addEventListener('transitionend', () => map.triggerRepaint());
+function setPanel(open) { $('app').classList.toggle('closed', !open); store.set('panelOpen', open); map.resize(); map.triggerRepaint(); }
+$('panel').addEventListener('transitionend', () => { map.resize(); map.triggerRepaint(); });
 $('panelClose').addEventListener('click', () => setPanel(false));
 $('panelToggle').addEventListener('click', () => setPanel(true));
 setPanel(store.get('panelOpen', !matchMedia('(max-width: 760px)').matches));
 $('addLayer').addEventListener('click', () => { if (state.source.kind === 'example') { status('Connect Airtable to add your own tables', 3000); $('connectBox').scrollIntoView({ block: 'nearest' }); return; } openEditor(null); });
 renderBounds();
+renderSaved();
 useExample();
+window.__airmaps = { map, state, finder }; // for automated checks
 const lastMode = store.get('mode', 'example');
 if (!inArtifact && lastMode === 'token' && store.get('token')) useToken(store.get('token'));
 })();
