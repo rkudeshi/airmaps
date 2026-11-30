@@ -36,16 +36,30 @@
 *, *::before, *::after { box-sizing: border-box; }
 html, body { height: 100%; }
 body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); font-size: 14px; line-height: 1.45; overflow: hidden; }
-#app { position: relative; height: 100%; display: grid; grid-template-columns: 340px 1fr; }
-#map { position: relative; min-width: 0; height: 100%; }
-#panel { background: var(--panel); border-right: 1px solid var(--line); overflow-y: auto; display: flex; flex-direction: column; min-width: 0;
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: 16px; padding-block: 16px; gap: 16px; z-index: 2; }
+/* The map fills the page; the control panel floats over it and can be closed. */
+#app { position: relative; height: 100%; }
+#map { position: absolute; inset: 0; }
+#panel { position: absolute; z-index: 4; top: 12px; left: max(12px, env(safe-area-inset-left, 0px)); bottom: 12px; width: 340px; max-width: calc(100% - 24px);
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); overflow-y: auto;
+  display: flex; flex-direction: column; padding: 16px; gap: 16px; transition: transform .2s ease, opacity .2s ease; }
+#app.closed #panel { transform: translateX(calc(-100% - 24px)); opacity: 0; pointer-events: none; }
+#panelToggle { position: absolute; z-index: 5; top: 12px; left: max(12px, env(safe-area-inset-left, 0px)); display: none; align-items: center; gap: 6px;
+  background: var(--panel); color: var(--ink); border: 1px solid var(--line); box-shadow: var(--shadow); border-radius: 999px; padding: 8px 14px; font-weight: 600; }
+#app.closed #panelToggle { display: inline-flex; }
+.panel-close { border: 0; background: none; padding: 2px 6px; font-size: 20px; line-height: 1; color: var(--muted); }
 @media (max-width: 760px) {
-  #app { grid-template-columns: 1fr; grid-template-rows: minmax(0, 56fr) minmax(0, 44fr); }
-  #map { grid-row: 1; }
-  #panel { grid-row: 2; border-right: 0; border-top: 1px solid var(--line);
-    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  #panel { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-width: none; max-height: 58%; border-radius: 14px 14px 0 0;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)); }
+  #app.closed #panel { transform: translateY(calc(100% + 24px)); }
+  /* on phones the map sits above the open sheet instead of under it */
+  #app:not(.closed) #map { bottom: calc(58% - 14px); }
+  #panelToggle { top: auto; bottom: max(16px, env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); }
 }
+.filter { display: flex; flex-direction: column; gap: 4px; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.fchip { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; font-weight: 500; padding: 3px 9px; border-radius: 999px; background: var(--accent-soft); border-color: transparent; }
+.fchip[aria-pressed="false"] { background: none; border-color: var(--line); color: var(--muted); text-decoration: line-through; }
+.pop-note { margin-top: 8px; font-size: 11px; color: var(--muted); }
 h1 { font-size: 18px; font-weight: 700; margin: 0; letter-spacing: -.01em; }
 h2 { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0; }
 .brand { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -109,7 +123,8 @@ pre.diag { font-family: var(--font-data); font-size: 11px; white-space: pre-wrap
   <aside id="panel" aria-label="Map controls">
     <div class="brand">
       <div><h1>Air Maps</h1><small>Airtable records on a Fairfax County map</small></div>
-      <span id="modeChip" class="chip example">Example data</span>
+      <div class="row" style="flex-wrap:nowrap"><span id="modeChip" class="chip example">Example data</span>
+        <button id="panelClose" class="panel-close" type="button" aria-label="Close panel" title="Close panel">×</button></div>
     </div>
     <div id="connectBox" class="section"></div>
     <div class="section">
@@ -126,6 +141,7 @@ pre.diag { font-family: var(--font-data); font-size: 11px; white-space: pre-wrap
     <div class="foot">Map data © OpenStreetMap contributors, Protomaps. Boundaries: Fairfax County GIS, US Census Bureau.</div>
   </aside>
   <div id="map"><div id="status" hidden></div></div>
+  <button id="panelToggle" type="button" aria-controls="panel">☰ Layers &amp; filters</button>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.24.0/maplibre-gl.js"></script>
@@ -298,57 +314,56 @@ function tokenSource(token) {
   };
 }
 
-/* --- Example data, so the map shows what it does before anything is connected --- */
+/* --- Example data, so the map shows what it does before anything is connected ---
+   example-data.json (built by tools/examples.mjs): the real Fairfax County polling places for November 2026,
+   estimated registered voters and target officers, and 5,000 made-up poll workers. */
 function exampleSource() {
-  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const pick = (a) => a[Math.floor(rnd() * a.length)];
+  const sel = (id, name, choices) => ({ id, name, type: 'singleSelect', options: { choices: choices.map(([n, c], i) => ({ id: id + i, name: n, color: c })) } });
   const placeFields = [
     { id: 'fldPName', name: 'Polling place', type: 'singleLineText' },
-    { id: 'fldPPrecinct', name: 'Precinct', type: 'singleLineText' },
-    { id: 'fldPStatus', name: 'Staffing', type: 'singleSelect', options: { choices: [
-      { id: 's1', name: 'Fully staffed', color: 'greenBright' }, { id: 's2', name: 'Needs workers', color: 'orangeBright' }, { id: 's3', name: 'Site not confirmed', color: 'grayBright' }] } },
-    { id: 'fldPNeeded', name: 'Workers needed', type: 'number' },
+    { id: 'fldPAddr', name: 'Address', type: 'singleLineText' },
+    { id: 'fldPPrecincts', name: 'Precincts served', type: 'singleLineText' },
+    { id: 'fldPDistrict', name: 'Supervisor district', type: 'singleLineText' },
+    { id: 'fldPVoters', name: 'Registered voters (est.)', type: 'number' },
+    { id: 'fldPTarget', name: 'Target officers', type: 'number' },
+    { id: 'fldPAssigned', name: 'Officers assigned', type: 'number' },
+    { id: 'fldPMix', name: 'Party mix', type: 'singleLineText' },
+    sel('fldPStaffing', 'Staffing', [['Fully staffed', 'greenBright'], ['Needs workers', 'orangeBright'], ['Over-assigned', 'cyanBright']]),
     { id: 'fldPLat', name: 'Latitude', type: 'number' }, { id: 'fldPLng', name: 'Longitude', type: 'number' },
   ];
   const workerFields = [
     { id: 'fldWName', name: 'Name', type: 'singleLineText' },
-    { id: 'fldWStatus', name: 'Status', type: 'singleSelect', options: { choices: [
-      { id: 'w1', name: 'Assigned', color: 'blueBright' }, { id: 'w2', name: 'Available', color: 'greenBright' }, { id: 'w3', name: 'Invited', color: 'yellowBright' }, { id: 'w4', name: 'Unavailable', color: 'redBright' }] } },
-    { id: 'fldWRole', name: 'Role', type: 'singleSelect', options: { choices: [
-      { id: 'r1', name: 'Chief', color: 'purpleBright' }, { id: 'r2', name: 'Assistant chief', color: 'cyanBright' }, { id: 'r3', name: 'Officer', color: 'tealBright' }] } },
-    { id: 'fldWHome', name: 'Home precinct', type: 'multipleRecordLinks' },
+    sel('fldWParty', 'Party', [['Democratic', 'blueBright'], ['Republican', 'redBright'], ['Unaffiliated', 'purpleBright']]),
+    sel('fldWStatus', 'Availability', [['Available', 'greenBright'], ['Not available', 'redBright'], ['No response', 'grayBright']]),
+    sel('fldWAssigned', 'Assignment status', [['Assigned', 'tealBright'], ['Unassigned', 'yellowBright']]),
+    sel('fldWRole', 'Role', [['Chief', 'purpleDark1'], ['Assistant chief', 'cyanDark1'], ['Officer', 'grayDark1']]),
     { id: 'fldWAssign', name: 'Assignment', type: 'multipleRecordLinks' },
-    { id: 'fldWLang', name: 'Languages', type: 'multipleSelects' },
+    { id: 'fldWMiles', name: 'Miles to assignment (straight line)', type: 'number' },
+    { id: 'fldWHome', name: 'Home precinct', type: 'singleLineText' },
     { id: 'fldWLat', name: 'Latitude', type: 'number' }, { id: 'fldWLng', name: 'Longitude', type: 'number' },
   ];
-  const sites = ['Oak Hollow Elementary', 'Ridgefield Library', 'Lake Braddock Rec Center', 'Pine Spring Community Hall', 'Cedar Run Middle', 'Mason Grove Fire Station', 'Hunter Mill Church Hall', 'Sully Station Elementary', 'Kingstowne Rec Center', 'Westfield Annex', 'Tysons Grove Library', 'Burke Lake Elementary', 'Huntington Park Center', 'Clifton Town Hall'];
-  const places = sites.map((n, i) => ({ id: 'recExamplePlace' + String(i).padStart(2, '0'), fields: {
-    fldPName: n + ' (example)', fldPPrecinct: String(101 + i * 7), fldPStatus: pick(['Fully staffed', 'Needs workers', 'Needs workers', 'Site not confirmed']), fldPNeeded: 4 + Math.floor(rnd() * 6),
-    fldPLat: 38.70 + rnd() * 0.26, fldPLng: -77.42 + rnd() * 0.30 } }));
-  const first = ['Avery', 'Jordan', 'Sam', 'Priya', 'Luis', 'Mei', 'Grace', 'Omar', 'Dana', 'Elena', 'Kofi', 'Hana', 'Ruth', 'Tomas', 'Nadia', 'Ben', 'Ines', 'Wen', 'Malik', 'June'];
-  const last = ['Example', 'Sample', 'Testcase', 'Placeholder', 'Demo'];
-  const workers = Array.from({ length: 90 }, (_, i) => {
-    const st = pick(['Assigned', 'Assigned', 'Available', 'Available', 'Invited', 'Unavailable']);
-    const home = pick(places), asg = st === 'Assigned' ? pick(places) : null;
-    return { id: 'recExampleWorker' + String(i).padStart(2, '0'), fields: {
-      fldWName: pick(first) + ' ' + pick(last), fldWStatus: st, fldWRole: pick(['Officer', 'Officer', 'Officer', 'Assistant chief', 'Chief']),
-      fldWHome: [home.id], fldWAssign: asg ? [asg.id] : [], fldWLang: rnd() < 0.3 ? [pick(['Spanish', 'Korean', 'Vietnamese', 'Arabic'])] : [],
-      fldWLat: 38.68 + rnd() * 0.32, fldWLng: -77.47 + rnd() * 0.38 } };
-  });
   const tables = [
-    { id: 'tblExamplePlaces', name: 'Polling places', primaryFieldId: 'fldPName', fields: placeFields, views: [{ id: 'viwAll', name: 'All sites' }] },
+    { id: 'tblExamplePlaces', name: 'Polling places', primaryFieldId: 'fldPName', fields: placeFields, views: [{ id: 'viwAll', name: 'November 2026 sites' }] },
     { id: 'tblExampleWorkers', name: 'Poll workers', primaryFieldId: 'fldWName', fields: workerFields, views: [{ id: 'viwAllW', name: 'All workers' }] },
   ];
+  let data = null;
+  const load = () => (data ??= fetch('example-data.json').then((r) => r.json()).then((d) => ({
+    places: d.places.map((p) => ({ id: p.id, fields: { fldPName: p.name, fldPAddr: p.address, fldPPrecincts: p.precincts.map((id, i) => `${p.precinctNames[i]} (${id})`).join(', '),
+      fldPDistrict: p.district, fldPVoters: p.voters, fldPTarget: p.target, fldPAssigned: p.assigned, fldPMix: p.mix, fldPStaffing: p.staffing, fldPLat: p.lat, fldPLng: p.lng } })),
+    workers: d.workers.map((w) => ({ id: w.id, fields: { fldWName: w.name, fldWParty: w.party, fldWStatus: w.status, fldWAssigned: w.place ? 'Assigned' : 'Unassigned', fldWRole: w.role || null,
+      fldWAssign: w.place ? [w.place] : [], fldWMiles: w.miles, fldWHome: w.home, fldWLat: w.lat, fldWLng: w.lng } })),
+  })));
   return {
     kind: 'example',
     async listBases() { return [{ id: 'appExample', name: 'Example elections base' }]; },
     async listTables() { return tables; },
-    async listRecords(_b, table) { return table.id === 'tblExamplePlaces' ? places : workers; },
+    async listRecords(_b, table) { const d = await load(); return table.id === 'tblExamplePlaces' ? d.places : d.workers; },
+    defaultHidden: { 'ex-workers|fldWStatus': ['Not available', 'No response'] },
     defaultLayers: [
+      { id: 'ex-places', baseId: 'appExample', baseName: 'Example elections base', tableId: 'tblExamplePlaces', tableName: 'Polling places', viewId: 'viwAll', viewName: 'November 2026 sites',
+        location: { mode: 'latlng', lat: 'fldPLat', lng: 'fldPLng' }, colorField: 'fldPStaffing', filters: [], popupFields: ['fldPAddr', 'fldPPrecincts', 'fldPDistrict', 'fldPVoters', 'fldPTarget', 'fldPAssigned', 'fldPMix', 'fldPStaffing'], shape: 'square', visible: true },
       { id: 'ex-workers', baseId: 'appExample', baseName: 'Example elections base', tableId: 'tblExampleWorkers', tableName: 'Poll workers', viewId: 'viwAllW', viewName: 'All workers',
-        location: { mode: 'latlng', lat: 'fldWLat', lng: 'fldWLng' }, colorField: 'fldWStatus', popupFields: ['fldWStatus', 'fldWRole', 'fldWHome', 'fldWAssign', 'fldWLang'], shape: 'circle', visible: true },
-      { id: 'ex-places', baseId: 'appExample', baseName: 'Example elections base', tableId: 'tblExamplePlaces', tableName: 'Polling places', viewId: 'viwAll', viewName: 'All sites',
-        location: { mode: 'latlng', lat: 'fldPLat', lng: 'fldPLng' }, colorField: 'fldPStatus', popupFields: ['fldPPrecinct', 'fldPStatus', 'fldPNeeded'], shape: 'square', visible: true },
+        location: { mode: 'latlng', lat: 'fldWLat', lng: 'fldWLng' }, colorField: 'fldWParty', filters: ['fldWStatus', 'fldWAssigned'], popupFields: ['fldWParty', 'fldWStatus', 'fldWRole', 'fldWAssign', 'fldWMiles', 'fldWHome'], shape: 'circle', visible: true },
     ],
   };
 }
@@ -362,7 +377,7 @@ const state = {
   example: exampleSource(),
   layers: [],            // layer configs
   loaded: new Map(),     // layer id -> {table, records, located, missing, error}
-  hidden: store.get('hidden', {}), // layer id -> [choice names hidden]
+  hidden: store.get('hidden2', null), // 'layerId|fieldId' -> [choice names hidden]
   connectorError: null,
   mapReady: false,
 };
@@ -399,14 +414,16 @@ async function useToken(t) {
   try { const src = tokenSource(t); await src.listBases(); state.source = src; store.set('mode', 'token'); state.layers = store.get('layers:token', []); renderConnect(); renderLayers(); clearMapData(); if (!state.layers.length) openEditor(null); else loadAll(); }
   catch (e) { state.connectorError = e.message + (e.code === 'http_401' ? ' Check that it has data.records:read and schema.bases:read scopes and access to your base.' : ''); renderConnect(); }
 }
-function useExample() { state.lastSync = null; state.source = state.example; state.layers = state.example.defaultLayers.map((l) => ({ ...l })); store.set('mode', 'example'); renderConnect(); renderLayers(); clearMapData(); loadAll(); }
+function useExample() { state.lastSync = null; if (!state.hidden) state.hidden = { ...state.example.defaultHidden }; state.source = state.example; state.layers = state.example.defaultLayers.map((l) => ({ ...l })); store.set('mode', 'example'); renderConnect(); renderLayers(); clearMapData(); loadAll(); }
 function saveLayers() { if (state.source && state.source.kind !== 'example') store.set('layers:' + state.source.kind, state.layers); }
 
 /* ---------- layer list + legend ---------- */
 function shapeSwatch(shape, color) { return el('span', { class: 'sw' + (shape === 'square' ? ' square' : ''), style: `background:${color}` }); }
-function layerChoices(layer) {
+function hiddenSet(layer, fid) { return new Set((state.hidden || {})[layer.id + '|' + fid] || []); }
+function toggleHidden(layer, fid, name) { const h = hiddenSet(layer, fid); h.has(name) ? h.delete(name) : h.add(name); state.hidden = { ...(state.hidden || {}), [layer.id + '|' + fid]: [...h] }; store.set('hidden2', state.hidden); renderLayers(); applyVisibility(); }
+function layerChoices(layer, fid = layer.colorField) {
   const ld = state.loaded.get(layer.id); if (!ld || !ld.table) return null;
-  const f = ld.table.fields.find((x) => x.id === layer.colorField); if (!f) return null;
+  const f = ld.table.fields.find((x) => x.id === fid); if (!f) return null;
   const choices = (f.options && f.options.choices) || [];
   const counts = new Map(); let none = 0;
   for (const r of ld.located) { const k = choiceName(r.fields[f.id]); if (k == null) none++; else counts.set(k, (counts.get(k) || 0) + 1); }
@@ -438,11 +455,18 @@ function renderLayers() {
       if (ld.missing && !ld.located.length) card.append(el('div', { class: 'note warn', text: 'No records had a readable location. Check the location fields under Edit.' }));
       const lc = layerChoices(layer);
       if (lc) {
-        const hidden = new Set(state.hidden[layer.id] || []);
+        const hidden = hiddenSet(layer, lc.field.id);
         card.append(el('div', { class: 'layer-sub', text: 'Color: ' + lc.field.name }));
         card.append(el('div', { class: 'legend' }, lc.list.map((c) => el('button', { type: 'button', 'aria-pressed': String(!hidden.has(c.name)), title: 'Show or hide ' + c.name,
-          onclick: () => { hidden.has(c.name) ? hidden.delete(c.name) : hidden.add(c.name); state.hidden[layer.id] = [...hidden]; store.set('hidden', state.hidden); renderLayers(); applyVisibility(); } },
+          onclick: () => toggleHidden(layer, lc.field.id, c.name) },
           shapeSwatch(layer.shape, c.color), el('span', { class: 'label', text: c.name }), el('span', { class: 'count', text: String(c.count) })))));
+      }
+      for (const fid of layer.filters || []) {
+        const fc = layerChoices(layer, fid); if (!fc || fid === layer.colorField) continue;
+        const hidden = hiddenSet(layer, fid);
+        card.append(el('div', { class: 'filter' }, el('div', { class: 'layer-sub', text: 'Show: ' + fc.field.name }),
+          el('div', { class: 'chips' }, fc.list.map((c) => el('button', { type: 'button', class: 'fchip', 'aria-pressed': String(!hidden.has(c.name)), onclick: () => toggleHidden(layer, fid, c.name) },
+            c.name, el('span', { class: 'count', text: String(c.count) }))))));
       }
     }
     box.append(card);
@@ -503,6 +527,13 @@ async function openEditor(layer) {
     const selects = t.fields.filter((f) => f.type === 'singleSelect' || f.type === 'multipleSelects');
     const [, cLab] = sel('ed-color', 'Color pins by', [opt('', 'One color'), ...selects.map((f) => opt(f.id, f.name, f.id === draft.colorField))], (e) => (draft.colorField = e.target.value));
     form.append(cLab);
+    const fchecks = el('div', { class: 'checks', id: 'ed-filters' });
+    for (const f of selects) {
+      const cb = el('input', { type: 'checkbox', id: 'ff-' + f.id, onchange: (e) => { const s = new Set(draft.filters || []); e.target.checked ? s.add(f.id) : s.delete(f.id); draft.filters = selects.map((x) => x.id).filter((id) => s.has(id)); } });
+      cb.checked = (draft.filters || []).includes(f.id);
+      fchecks.append(el('label', { for: 'ff-' + f.id }, cb, f.name));
+    }
+    if (selects.length) form.append(el('div', { class: 'field' }, el('span', { class: 'field', text: 'Filter toggles (show or hide by these fields)' }), fchecks));
     const [, sLab] = sel('ed-shape', 'Pin shape', [opt('circle', 'Circle', draft.shape === 'circle'), opt('square', 'Diamond', draft.shape === 'square')], (e) => (draft.shape = e.target.value));
     form.append(sLab);
 
@@ -707,8 +738,11 @@ function applyBounds() {
 }
 function precinctContent(p) {
   const dl = el('dl');
-  for (const [k, v] of [['Precinct', p.id], ['District', p.district], ['Polling place', p.place], ['Address', p.address]]) if (v) dl.append(el('dt', { text: k }), el('dd', { text: v }));
-  return el('div', { class: 'pop' }, el('div', { class: 'pop-layer', text: 'Precinct (Fairfax County GIS)' }), el('div', { class: 'pop-title', text: p.name }), dl);
+  const n = (v) => (v == null || v === '' ? '' : Number(v).toLocaleString('en-US'));
+  for (const [k, v] of [['Precinct', p.id], ['District', p.district], ['Registered voters', p.voters ? '≈ ' + n(p.voters) : ''], ['Target officers', n(p.target)],
+    ['Polling place', p.place], ['Address', p.address], ['Shared site', p.shared ? `${p.shared} (${n(p.placeTarget)} officers in all)` : '']]) if (v) dl.append(el('dt', { text: k }), el('dd', { text: v }));
+  return el('div', { class: 'pop' }, el('div', { class: 'pop-layer', text: 'Precinct' }), el('div', { class: 'pop-title', text: p.name }), dl,
+    el('div', { class: 'pop-note', text: 'Registered voters are estimated from 2020 Census population until the state’s precinct counts are loaded.' }));
 }
 
 function colorExpr(layer, idx) {
@@ -734,16 +768,17 @@ function drawAll() {
     const src = 'am-' + layer.id, lyr = 'am-' + layer.id + '-pins'; keep.add(src);
     const colorField = layer.colorField;
     const data = { type: 'FeatureCollection', features: ld.located.map((r) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: r.ll },
-      properties: { rid: r.id, layer: layer.id, choice: colorField ? choiceName(r.fields[colorField]) ?? '' : '' } })) };
+      properties: { rid: r.id, layer: layer.id, choice: colorField ? choiceName(r.fields[colorField]) ?? '' : '',
+        ...Object.fromEntries((layer.filters || []).map((fid, i) => ['f' + i, choiceName(r.fields[fid]) ?? ''])) } })) };
     if (map.getSource(src)) map.getSource(src).setData(data); else map.addSource(src, { type: 'geojson', data });
     if (map.getLayer(lyr)) map.removeLayer(lyr);
     const color = colorExpr(layer, idx);
     if (layer.shape === 'square') {
-      map.addLayer({ id: lyr, type: 'symbol', source: src, layout: { 'icon-image': 'pin-diamond', 'icon-size': ['interpolate', ['linear'], ['zoom'], 9, 0.75, 14, 1.2], 'icon-allow-overlap': true, 'icon-ignore-placement': true },
+      map.addLayer({ id: lyr, type: 'symbol', source: src, layout: { 'icon-image': 'pin-diamond', 'icon-size': ['interpolate', ['linear'], ['zoom'], 8, 0.45, 10, 0.65, 14, 1.2], 'icon-allow-overlap': true, 'icon-ignore-placement': true },
         paint: { 'icon-color': color, 'icon-halo-color': isDark() ? '#0b0f0e' : '#ffffff', 'icon-halo-width': 1.5 } });
     } else {
-      map.addLayer({ id: lyr, type: 'circle', source: src, paint: { 'circle-color': color, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 4, 14, 7, 17, 10],
-        'circle-stroke-color': isDark() ? '#0b0f0e' : '#ffffff', 'circle-stroke-width': 1.5 } });
+      map.addLayer({ id: lyr, type: 'circle', source: src, paint: { 'circle-color': color, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 2.6, 12, 4.5, 15, 7, 17, 9],
+        'circle-stroke-color': isDark() ? '#0b0f0e' : '#ffffff', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 9, 0.6, 13, 1.5] } });
     }
   });
   // diamonds draw above circles: polling places sit on top of people
@@ -756,8 +791,11 @@ function applyVisibility() {
   for (const layer of state.layers) {
     const id = 'am-' + layer.id + '-pins'; if (!map.getLayer(id)) continue;
     map.setLayoutProperty(id, 'visibility', layer.visible === false ? 'none' : 'visible');
-    const hidden = (state.hidden[layer.id] || []).map((n) => (n === '(empty)' ? '' : n));
-    map.setFilter(id, hidden.length ? ['!', ['in', ['get', 'choice'], ['literal', hidden]]] : null);
+    const conds = [];
+    const add = (prop, fid) => { const h = [...hiddenSet(layer, fid)].map((n) => (n === '(empty)' ? '' : n)); if (h.length) conds.push(['!', ['in', ['get', prop], ['literal', h]]]); };
+    if (layer.colorField) add('choice', layer.colorField);
+    (layer.filters || []).forEach((fid, i) => add('f' + i, fid));
+    map.setFilter(id, conds.length ? ['all', ...conds] : null);
   }
 }
 // One click handler: a pin wins over the precinct underneath it.
@@ -798,10 +836,16 @@ function fitTo(layers) {
   const pts = []; for (const l of layers) { const ld = state.loaded.get(l.id); if (ld && ld.located && l.visible !== false) for (const r of ld.located) pts.push(r.ll); }
   if (!pts.length) return;
   const b = pts.reduce((bb, p) => bb.extend(p), new maplibregl.LngLatBounds(pts[0], pts[0]));
-  map.fitBounds(b, { padding: 48, maxZoom: 14, duration: 600 });
+  const open = !$('app').classList.contains('closed'), wide = !matchMedia('(max-width: 760px)').matches;
+  map.fitBounds(b, { padding: { top: 48, bottom: 48, left: open && wide ? 380 : 48, right: 60 }, maxZoom: 14, duration: 600 });
 }
 
 /* ---------- boot ---------- */
+function setPanel(open) { $('app').classList.toggle('closed', !open); store.set('panelOpen', open); map.triggerRepaint(); }
+$('panel').addEventListener('transitionend', () => map.triggerRepaint());
+$('panelClose').addEventListener('click', () => setPanel(false));
+$('panelToggle').addEventListener('click', () => setPanel(true));
+setPanel(store.get('panelOpen', !matchMedia('(max-width: 760px)').matches));
 $('addLayer').addEventListener('click', () => { if (state.source.kind === 'example') { status('Connect Airtable to add your own tables', 3000); $('connectBox').scrollIntoView({ block: 'nearest' }); return; } openEditor(null); });
 renderBounds();
 useExample();
