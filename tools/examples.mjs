@@ -1,16 +1,15 @@
 // Builds the example data the site shows before anyone connects Airtable:
 //  - the real Fairfax County polling places for the November 2026 election (Fairfax County GIS, Polling_Places layer)
-//  - estimated registered voters per precinct, from 2020 Census block population (TIGERweb), scaled to the county's registrant total
+//  - registered voters per precinct, from Fairfax County's November 2026 election results report
 //  - a target number of election officers per precinct (6 to 12, about 2,500 in all), scaled by registered voters;
 //    a polling place that serves two precincts staffs both, so its target is the sum
 //  - 5,000 made-up poll workers (see section 3)
 // It also adds voters / polling place / target to each precinct in boundaries.json.
 //
-// Usage: node tools/examples.mjs <dir with polling.geojson, blocks.json> [repo root]
+// Usage: node tools/examples.mjs <dir with polling.geojson> [repo root]
 import fs from 'fs'; import path from 'path';
 const [dataDir = '.', root = '.'] = process.argv.slice(2);
 const read = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
-const REGISTERED_TOTAL = 760000; // approx. Fairfax County registrants, late 2026; replace with the state's precinct counts when available
 const TOTAL_OFFICERS = 2500, MIN_OFF = 6, MAX_OFF = 12;
 
 // deterministic random numbers so rebuilding gives the same people
@@ -33,14 +32,10 @@ const bbox = (g) => { const ps = g.type === 'Polygon' ? [g.coordinates] : g.coor
 for (const f of [...precincts, ...counties]) f._bb = bbox(f.geometry);
 const hit = (pt, list) => list.find((f) => pt[0] >= f._bb[0] && pt[0] <= f._bb[2] && pt[1] >= f._bb[1] && pt[1] <= f._bb[3] && inGeom(pt, f.geometry));
 
-// 1. estimated registered voters per precinct
-const pop = new Map(precincts.map((f) => [f.properties.id, 0]));
-for (const b of read(path.join(dataDir, 'blocks.json')).features) {
-  const a = b.attributes; if (!a.POP100) continue;
-  const p = hit([+a.INTPTLON, +a.INTPTLAT], precincts); if (p) pop.set(p.properties.id, pop.get(p.properties.id) + a.POP100);
-}
-const popTotal = [...pop.values()].reduce((s, v) => s + v, 0);
-for (const f of precincts) f.properties.voters = Math.round((pop.get(f.properties.id) / popTotal) * REGISTERED_TOTAL / 10) * 10;
+// 1. registered voters per precinct, from the county's November 2026 results report (tools/registered-2026-11.json)
+const registered = read(path.join(path.dirname(new URL(import.meta.url).pathname), 'registered-2026-11.json'));
+for (const f of precincts) { const v = registered.precincts[String(f.properties.id).padStart(3, '0')];
+  if (v == null) throw new Error('no registered count for precinct ' + f.properties.id); f.properties.voters = v; }
 
 // 2. polling places, the precincts each serves, and target officers
 const placesRaw = read(path.join(dataDir, 'polling.geojson')).features;
@@ -136,7 +131,7 @@ for (const f of [...precincts, ...counties]) delete f._bb;
 
 fs.writeFileSync(boundsPath, JSON.stringify(bounds));
 fs.writeFileSync(path.join(root, 'example-data.json'), JSON.stringify({
-  source: { places: 'Fairfax County GIS, Polling_Places (edited 2026-10-09)', voters: 'Estimated from 2020 Census block population, scaled to ~' + REGISTERED_TOTAL.toLocaleString('en-US') + ' registrants', workers: 'Made up for the demo' },
+  source: { places: 'Fairfax County GIS, Polling_Places (edited 2026-10-09)', voters: 'Fairfax County Office of Elections, Nov 3 2026 results report (' + registered.total.toLocaleString('en-US') + ' registered)', workers: 'Made up for the demo' },
   places: places.map(({ voters, ...p }) => ({ ...p, voters })), workers }));
 const total = places.reduce((s, p) => s + p.target, 0); const dist = {}; for (const f of served) dist[f.properties.target] = (dist[f.properties.target] || 0) + 1; console.log('per-precinct targets', JSON.stringify(dist));
 const asg = workers.filter((w) => w.place), cnt = (a, k) => a.reduce((m, w) => ((m[w[k]] = (m[w[k]] || 0) + 1), m), {});

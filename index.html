@@ -316,7 +316,7 @@ function tokenSource(token) {
 
 /* --- Example data, so the map shows what it does before anything is connected ---
    example-data.json (built by tools/examples.mjs): the real Fairfax County polling places for November 2026,
-   estimated registered voters and target officers, and 5,000 made-up poll workers. */
+   registered voters (Nov 2026) and target officers, and 5,000 made-up poll workers. */
 function exampleSource() {
   const sel = (id, name, choices) => ({ id, name, type: 'singleSelect', options: { choices: choices.map(([n, c], i) => ({ id: id + i, name: n, color: c })) } });
   const placeFields = [
@@ -739,10 +739,10 @@ function applyBounds() {
 function precinctContent(p) {
   const dl = el('dl');
   const n = (v) => (v == null || v === '' ? '' : Number(v).toLocaleString('en-US'));
-  for (const [k, v] of [['Precinct', p.id], ['District', p.district], ['Registered voters', p.voters ? '≈ ' + n(p.voters) : ''], ['Target officers', n(p.target)],
+  for (const [k, v] of [['Precinct', p.id], ['District', p.district], ['Registered voters', n(p.voters)], ['Target officers', n(p.target)],
     ['Polling place', p.place], ['Address', p.address], ['Shared site', p.shared ? `${p.shared} (${n(p.placeTarget)} officers in all)` : '']]) if (v) dl.append(el('dt', { text: k }), el('dd', { text: v }));
   return el('div', { class: 'pop' }, el('div', { class: 'pop-layer', text: 'Precinct' }), el('div', { class: 'pop-title', text: p.name }), dl,
-    el('div', { class: 'pop-note', text: 'Registered voters are estimated from 2020 Census population until the state’s precinct counts are loaded.' }));
+    el('div', { class: 'pop-note', text: 'Registered voters: Fairfax County Office of Elections, November 3, 2026 results report.' }));
 }
 
 function colorExpr(layer, idx) {
