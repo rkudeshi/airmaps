@@ -19,7 +19,7 @@ The street map is self-hosted (soft gray OpenStreetMap data from Protomaps, Fair
 
 - `index.html` — the whole app (MapLibre CSS inlined).
 - `tiles/*.bin` — gzipped bundles of vector tiles; `fonts/` — label glyphs.
-- `example-data.json` — what the site shows before Airtable is connected: the real November 2026 polling places (Fairfax County GIS), estimated registered voters and target officers per precinct, and 5,000 made-up poll workers.
+- `example-data.json` — what the site shows before Airtable is connected: the real November 2026 polling places (Fairfax County GIS), registered voters per precinct from the county's November 2026 results report (`tools/registered-2026-11.json`), target officers per precinct, and 5,000 made-up poll workers.
 - `boundaries.json` — county, supervisor district and precinct boundaries (Fairfax County GIS, US Census TIGERweb).
 - `basemap-layers.json` — map style layers (light and dark).
 - `tools/` — scripts that rebuild the above: `extract.mjs` downloads tiles, `bundle.mjs` packs them, `style.mjs` writes the gray style, `boundaries.mjs` builds boundaries.json, `examples.mjs` builds example-data.json and adds voters/targets to precincts (run it after boundaries.mjs), `build.mjs` turns `src.html` into `index.html`. Edit `tools/src.html`, then run `node tools/build.mjs`.
