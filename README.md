@@ -1,12 +1,12 @@
-# Air Maps
+# AirMaps
 
-Shows Airtable views on a map. Nothing in the app is specific to elections: each layer is an Airtable view, and you decide which field colors the pins, which fields filter them, and which fields can be changed from the map. The demo uses real Fairfax County polling places and made-up poll workers, and the site carries Fairfax County reference boundaries.
+Shows Airtable views on a map. Nothing in the app is specific to elections: each layer is an Airtable view, and you decide which field colors the pins, which fields filter them, and which fields can be changed from the map. The site opens on a start screen: connect your own Airtable, or load the sample base (real Fairfax County polling places with made-up poll workers), which behaves like a connected base. Fairfax County boundaries are optional reference layers: on for the sample, off for your own data until you turn them on.
 
-Live at https://airmaps.raviudeshi.com. Open the site, paste an Airtable personal access token (make one at https://airtable.com/create/tokens, name it "Air Maps", scopes `data.records:read` + `schema.bases:read`, plus `data.records:write` if people should change records from the map), then add a layer per view.
+Live at https://airmaps.raviudeshi.com. Open the site, paste an Airtable personal access token (make one at https://airtable.com/create/tokens, name it "AirMaps", scopes `data.records:read` + `schema.bases:read`, plus `data.records:write` if people should change records from the map), then add a layer per view.
 
 - **Layers.** Any number, each from a base, table and view (the view's filters apply). By default a pin's card shows the fields visible in that view, so changing the view in Airtable changes the card.
 - **Location** comes from an Airtable Map extension geocache field, latitude/longitude fields, or one "lat, lng" field.
-- **Color and filters.** Pins are colored by a single select using Airtable's own choice colors; the legend and filter chips show or hide values.
+- **Color and filters.** In each layer's card, pick any single select, multiple select or checkbox field to color the pins (Airtable's own choice colors), and add as many filter fields as you like; each filter's chips show or hide values.
 - **Find nearby.** From any pin, list records of another layer within a distance (straight line) or inside an area you draw on the map. If that layer's table has a link field pointing at the pin's table, an **Assign** button sets it. Undo puts the old value back.
 - **Change fields from a card.** Single-select and checkbox fields you mark as editable can be changed in the pin's card.
 - **Saved views.** Name and save the current filters, boundaries and search. Saved in the browser.
