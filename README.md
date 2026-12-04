@@ -2,7 +2,7 @@
 
 Shows Airtable views on a map. Nothing in the app is specific to elections: each layer is an Airtable view, and you decide which field colors the pins, which fields filter them, and which fields can be changed from the map. The site opens on a start screen: connect your own Airtable, or load the sample base (real Fairfax County polling places with made-up poll workers), which behaves like a connected base. Fairfax County boundaries are optional reference layers: on for the sample, off for your own data until you turn them on.
 
-Live at https://airmaps.raviudeshi.com. Open the site, paste an Airtable personal access token (make one at https://airtable.com/create/tokens, name it "AirMaps", scopes `data.records:read` + `schema.bases:read`, plus `data.records:write` if people should change records from the map), then add a layer per view.
+Live at https://airmaps.raviudeshi.com. The site opens on a welcome screen that explains what AirMaps does, then walks you through it: **Connect my Airtable** shows how to make a key (an Airtable personal access token named "AirMaps", scopes `data.records:read` + `schema.bases:read`, plus `data.records:write` if people should change records from the map) and where to paste it. Adding a view is one question at a time: which base, which table, which view, then how the pins look. Less common settings sit under **More options**. The **?** button brings the welcome screen back.
 
 - **Layers.** Any number, each from a base, table and view (the view's filters apply). By default a pin's card shows the fields visible in that view, so changing the view in Airtable changes the card.
 - **Location** comes from an Airtable Map extension geocache field, latitude/longitude fields, or one "lat, lng" field.
