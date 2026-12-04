@@ -1,206 +1,333 @@
 <title>AirMaps</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap">
 <style>/*MAPLIBRE_CSS*/</style>
 <style>
-/* Layout: full-bleed map with a docked control panel on the left (bottom sheet on phones). */
+/* Friendly, big-block look: a welcome screen first, then a docked panel over a full-bleed map (bottom sheet on phones). */
 :root {
-  --bg: #f5f6f4;
-  --panel: #ffffff;
-  --ink: #18211f;
-  --muted: #5d6965;
-  --line: #dde2df;
-  --accent: #0f5f73;
-  --accent-ink: #ffffff;
-  --accent-soft: #e3f0f2;
-  --warn-bg: #fff4dc;
-  --warn-ink: #6b4a00;
-  --err-bg: #fde7e7;
-  --err-ink: #8a1c1c;
-  --shadow: 0 1px 2px rgb(24 33 31 / .08), 0 8px 24px rgb(24 33 31 / .08);
-  --font-ui: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-data: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --bg: #f3f5fb; --panel: #ffffff; --ink: #1b2233; --muted: #5c6478; --line: #e1e6f0;
+  --accent: #2d6cf0; --accent-ink: #ffffff; --accent-soft: #e6eeff;
+  --blue: #2d6cf0; --blue-soft: #e6eeff;
+  --yellow: #ffc21a; --on-yellow: #2b2000; --yellow-soft: #fff4d1;
+  --green: #14a447; --on-green: #ffffff; --green-soft: #dcf7e5;
+  --pink: #ec3a6c; --pink-soft: #ffe3eb;
+  --purple: #7c4dff; --purple-soft: #efe8ff;
+  --orange: #ff7a2f; --orange-soft: #ffeadd;
+  --warn-bg: #fff4d1; --warn-ink: #5e4300; --err-bg: #ffe3e6; --err-ink: #9b1630;
+  --shadow: 0 1px 2px rgb(27 34 51 / .08), 0 10px 30px rgb(27 34 51 / .12);
+  --chunk: 0 3px 0 rgb(0 0 0 / .14);
+  --font-ui: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-data: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #111816; --panel: #18211f; --ink: #e7ecea; --muted: #9aa8a3; --line: #2b3633;
-  --accent: #5bb8cc; --accent-ink: #062a33; --accent-soft: #17343a;
-  --warn-bg: #3a2f12; --warn-ink: #f3d58b; --err-bg: #3d1c1c; --err-ink: #f4b4b4;
-  --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 8px 24px rgb(0 0 0 / .35); color-scheme: dark } }
+  --bg: #10131c; --panel: #1a1f2c; --ink: #eef1f8; --muted: #a3abbe; --line: #2e3547;
+  --accent: #6c9dff; --accent-ink: #0b1530; --accent-soft: #1f2c4d; --blue: #6c9dff; --blue-soft: #1f2c4d;
+  --yellow: #ffcc3d; --yellow-soft: #3a3114; --green: #3ddc74; --on-green: #062311; --green-soft: #143322;
+  --pink: #ff6b93; --pink-soft: #3a1a25; --purple: #a98bff; --purple-soft: #2a2148; --orange: #ff9a5c; --orange-soft: #3a2416;
+  --warn-bg: #3a3114; --warn-ink: #ffe08a; --err-bg: #3d1c22; --err-ink: #ffb4c0;
+  --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 10px 30px rgb(0 0 0 / .4); --chunk: 0 3px 0 rgb(0 0 0 / .4); color-scheme: dark } }
 :root[data-theme="dark"] {
-  --bg: #111816; --panel: #18211f; --ink: #e7ecea; --muted: #9aa8a3; --line: #2b3633;
-  --accent: #5bb8cc; --accent-ink: #062a33; --accent-soft: #17343a;
-  --warn-bg: #3a2f12; --warn-ink: #f3d58b; --err-bg: #3d1c1c; --err-ink: #f4b4b4;
-  --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 8px 24px rgb(0 0 0 / .35); color-scheme: dark }
+  --bg: #10131c; --panel: #1a1f2c; --ink: #eef1f8; --muted: #a3abbe; --line: #2e3547;
+  --accent: #6c9dff; --accent-ink: #0b1530; --accent-soft: #1f2c4d; --blue: #6c9dff; --blue-soft: #1f2c4d;
+  --yellow: #ffcc3d; --yellow-soft: #3a3114; --green: #3ddc74; --on-green: #062311; --green-soft: #143322;
+  --pink: #ff6b93; --pink-soft: #3a1a25; --purple: #a98bff; --purple-soft: #2a2148; --orange: #ff9a5c; --orange-soft: #3a2416;
+  --warn-bg: #3a3114; --warn-ink: #ffe08a; --err-bg: #3d1c22; --err-ink: #ffb4c0;
+  --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 10px 30px rgb(0 0 0 / .4); --chunk: 0 3px 0 rgb(0 0 0 / .4); color-scheme: dark }
 
 *, *::before, *::after { box-sizing: border-box; }
 html, body { height: 100%; }
-body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); font-size: 14px; line-height: 1.45; overflow: hidden; }
-/* The map fills the page; the control panel floats over it and can be closed. */
+body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); font-size: 15px; line-height: 1.45; overflow: hidden; }
 #app { position: relative; height: 100%; }
 #map { position: absolute; inset: 0; }
-#panel { position: absolute; z-index: 4; top: 12px; left: max(12px, env(safe-area-inset-left, 0px)); bottom: 12px; width: 340px; max-width: calc(100% - 24px);
-  background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); overflow-y: auto;
-  display: flex; flex-direction: column; padding: 16px; gap: 16px; transition: transform .2s ease, opacity .2s ease; }
+
+/* ---------- panel ---------- */
+#panel { position: absolute; z-index: 4; top: 12px; left: max(12px, env(safe-area-inset-left, 0px)); bottom: 12px; width: 380px; max-width: calc(100% - 24px);
+  background: var(--panel); border-radius: 22px; box-shadow: var(--shadow); overflow-y: auto;
+  display: flex; flex-direction: column; padding: 18px; gap: 16px; transition: transform .2s ease, opacity .2s ease; }
 #app.closed #panel { transform: translateX(calc(-100% - 24px)); opacity: 0; pointer-events: none; }
-#panelToggle { position: absolute; z-index: 5; top: 12px; left: max(12px, env(safe-area-inset-left, 0px)); display: none; align-items: center; gap: 6px;
-  background: var(--panel); color: var(--ink); border: 1px solid var(--line); box-shadow: var(--shadow); border-radius: 999px; padding: 8px 14px; font-weight: 600; }
+#panelToggle { position: absolute; z-index: 5; top: 12px; left: max(12px, env(safe-area-inset-left, 0px)); display: none; align-items: center; gap: 8px;
+  background: var(--blue); color: var(--accent-ink); border: 0; box-shadow: var(--shadow), var(--chunk); border-radius: 999px; padding: 12px 20px; font-weight: 800; font-size: 16px; }
 #app.closed #panelToggle { display: inline-flex; }
-.panel-close { border: 0; background: none; padding: 2px 6px; font-size: 20px; line-height: 1; color: var(--muted); }
+#app.welcoming #panel, #app.welcoming #panelToggle { display: none; }
+#app.editing .main-only, #app.finding .main-only, #app.nodata .needs-data { display: none !important; }
 @media (max-width: 760px) {
-  #panel { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-width: none; max-height: 58%; border-radius: 14px 14px 0 0;
+  #panel { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-width: none; max-height: 62%; border-radius: 22px 22px 0 0;
     padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)); }
+  #app.editing #panel { max-height: 80%; }
   #app.closed #panel { transform: translateY(calc(100% + 24px)); }
   /* on phones the map sits above the open sheet instead of under it */
-  #app:not(.closed) #map { bottom: calc(58% - 14px); }
+  #app:not(.closed):not(.welcoming) #map { bottom: calc(62% - 16px); }
+  #app.editing:not(.closed) #map { bottom: calc(80% - 16px); }
   #panelToggle { top: auto; bottom: max(16px, env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); }
 }
-.filter { display: flex; flex-direction: column; gap: 4px; }
-.chips { display: flex; flex-wrap: wrap; gap: 4px; }
-.fchip { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; font-weight: 500; padding: 3px 9px; border-radius: 999px; background: var(--accent-soft); border-color: transparent; }
-.fchip[aria-pressed="false"] { background: none; border-color: var(--line); color: var(--muted); text-decoration: line-through; }
-.pop-note { margin-top: 8px; font-size: 11px; color: var(--muted); }
-h1 { font-size: 18px; font-weight: 700; margin: 0; letter-spacing: -.01em; }
-h2 { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0; }
-.brand { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.brand small { color: var(--muted); font-size: 12px; display: block; }
-.section { display: flex; flex-direction: column; gap: 8px; }
+
+h1 { font-size: 21px; font-weight: 900; margin: 0; letter-spacing: -.01em; line-height: 1.1; }
+h2 { font-size: 17px; font-weight: 800; margin: 0; }
+h3 { font-size: 15px; font-weight: 800; margin: 0; }
+p { margin: 0; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand small { color: var(--muted); font-size: 13px; display: block; font-weight: 600; }
+.logo { width: 44px; height: 44px; border-radius: 14px; background: var(--blue); display: grid; place-items: center; font-size: 22px; flex: none; box-shadow: var(--chunk); }
+.iconbtn { width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--bg); color: var(--ink); font-size: 18px; font-weight: 900; padding: 0; display: grid; place-items: center; flex: none; }
+.iconbtn:hover { background: var(--accent-soft); }
+.section { display: flex; flex-direction: column; gap: 10px; }
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .grow { flex: 1; min-width: 0; }
-button, select, input { font: inherit; color: inherit; }
-button { cursor: pointer; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); padding: 6px 10px; font-weight: 500; }
-button:hover { border-color: var(--accent); }
-button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-button.link { border: 0; background: none; padding: 0; color: var(--accent); font-weight: 500; }
-button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-select, input[type=text], input[type=password] { width: 100%; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; background: var(--bg); min-width: 0; }
-label.field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); font-weight: 500; }
-.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--ink); }
-.chip.example { background: var(--warn-bg); color: var(--warn-ink); }
-.note { font-size: 12.5px; padding: 8px 10px; border-radius: 6px; background: var(--accent-soft); }
-.note.warn { background: var(--warn-bg); color: var(--warn-ink); }
-.note.err { background: var(--err-bg); color: var(--err-ink); }
-.layer { border: 1px solid var(--line); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
-.layer-head { display: flex; align-items: center; gap: 8px; }
-.layer-head .name { font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.layer-sub { font-size: 12px; color: var(--muted); }
-.count { font-family: var(--font-data); font-size: 12px; font-variant-numeric: tabular-nums; color: var(--muted); }
-.legend { display: flex; flex-direction: column; gap: 2px; }
-.legend button { display: flex; align-items: center; gap: 8px; border: 0; padding: 3px 4px; background: none; text-align: left; width: 100%; font-weight: 400; border-radius: 4px; }
-.legend button:hover { background: var(--accent-soft); }
-.legend button[aria-pressed="false"] { opacity: .4; }
-.legend .label { flex: 1; min-width: 0; }
-.sw { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid rgb(0 0 0 / .25); flex: none; }
-.sw.square { border-radius: 2px; transform: rotate(45deg) scale(.85); }
-.shape-icon { width: 14px; height: 14px; flex: none; }
-.checks { display: flex; flex-direction: column; gap: 2px; max-height: 180px; overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; background: var(--bg); }
-.checks label { display: flex; gap: 6px; align-items: center; font-size: 13px; }
-.form { display: flex; flex-direction: column; gap: 10px; }
 .muted { color: var(--muted); }
-details summary { cursor: pointer; color: var(--muted); font-size: 12px; }
-pre.diag { font-family: var(--font-data); font-size: 11px; white-space: pre-wrap; word-break: break-word; background: var(--bg); padding: 8px; border-radius: 6px; max-height: 200px; overflow: auto; margin: 6px 0 0; }
-.sync { font-size: 12px; }
-.bounds { display: flex; flex-direction: column; gap: 4px; }
-.bounds label { display: flex; align-items: center; gap: 8px; font-size: 13px; }
-.bline { width: 22px; height: 0; border-top: 2px solid; flex: none; }
+.small { font-size: 13px; }
+.center { text-align: center; }
+button, select, input { font: inherit; color: inherit; }
+button { cursor: pointer; border-radius: 12px; border: 2px solid var(--line); background: var(--panel); padding: 7px 12px; font-weight: 700; }
+button:hover { border-color: var(--accent); }
+button:disabled { cursor: default; opacity: .55; }
+button.primary { background: var(--blue); color: var(--accent-ink); border-color: var(--blue); }
+button.link { border: 0; background: none; padding: 0; color: var(--accent); font-weight: 700; }
+button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+select, input[type=text], input[type=password] { width: 100%; border: 2px solid var(--line); border-radius: 12px; padding: 9px 12px; background: var(--bg); min-width: 0; font-weight: 600; }
+a { color: var(--accent); font-weight: 700; }
+code { font-family: var(--font-data); font-size: 12.5px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 1px 5px; white-space: nowrap; }
+
+/* big chunky buttons */
+.big { display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; border: 0; border-radius: 16px; padding: 14px 22px;
+  font-size: 17px; font-weight: 900; box-shadow: var(--chunk); transition: transform .08s ease, box-shadow .08s ease; cursor: pointer; }
+.big:hover { transform: translateY(-1px); }
+.big:active { transform: translateY(2px); box-shadow: 0 1px 0 rgb(0 0 0 / .14); }
+.big.blue { background: var(--blue); color: var(--accent-ink); }
+.big.yellow { background: var(--yellow); color: var(--on-yellow); }
+.big.green { background: var(--green); color: var(--on-green); }
+.big.ghost { background: var(--panel); color: var(--ink); border: 2px dashed var(--line); box-shadow: none; }
+.big.ghost:hover { border-color: var(--accent); color: var(--accent); }
+.big.wide { width: 100%; }
+.big.sm { font-size: 15px; padding: 10px 16px; border-radius: 14px; }
+
+/* notes */
+.note { font-size: 14px; padding: 12px 14px; border-radius: 14px; background: var(--accent-soft); }
+.note.warn { background: var(--warn-bg); color: var(--warn-ink); }
+.note.err { background: var(--err-bg); color: var(--err-ink); font-weight: 700; }
+.note.ok { background: var(--green-soft); }
+.banner { border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.banner.sample { background: var(--yellow-soft); color: var(--warn-ink); }
+.banner.live { background: var(--green-soft); flex-direction: row; align-items: center; }
+.banner b { font-size: 16px; font-weight: 900; color: var(--ink); }
+
+/* ---------- welcome screen ---------- */
+#welcome { position: absolute; inset: 0; z-index: 10; display: flex; padding: 20px; overflow-y: auto;
+  background: radial-gradient(circle at 15% 20%, rgb(45 108 240 / .35), transparent 45%), radial-gradient(circle at 85% 80%, rgb(255 194 26 / .35), transparent 45%), rgb(16 22 40 / .35);
+  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+.wcard { position: relative; margin: auto; width: 100%; max-width: 780px; background: var(--panel); border-radius: 30px; padding: 36px 36px 28px; box-shadow: var(--shadow);
+  display: flex; flex-direction: column; gap: 20px; }
+.wclose { position: absolute; top: 16px; right: 16px; }
+.hero-icon { width: 76px; height: 76px; border-radius: 24px; background: var(--blue); display: grid; place-items: center; font-size: 40px; box-shadow: var(--chunk); margin: 0 auto; }
+h1.hero { font-size: 34px; text-align: center; line-height: 1.15; }
+.lead { font-size: 18px; text-align: center; color: var(--muted); max-width: 560px; margin: 0 auto; }
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.wstep { border-radius: 22px; padding: 18px; display: flex; flex-direction: column; gap: 6px; background: var(--sc-soft); }
+.wstep .num { width: 40px; height: 40px; border-radius: 50%; background: var(--sc); color: var(--sc-ink, #fff); display: grid; place-items: center; font-size: 20px; font-weight: 900; box-shadow: var(--chunk); }
+.wstep .wtop { display: flex; align-items: center; justify-content: space-between; }
+.wstep .emo { font-size: 32px; line-height: 1; }
+.wstep h3 { font-size: 19px; }
+.wstep p { font-size: 14.5px; color: var(--ink); }
+.cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.back { align-self: flex-start; border: 0; background: var(--bg); border-radius: 999px; padding: 8px 14px; }
+.bstep { display: flex; gap: 16px; border-radius: 22px; padding: 20px; background: var(--sc-soft); }
+.bstep .num { width: 44px; height: 44px; border-radius: 50%; background: var(--sc); color: var(--sc-ink, #fff); display: grid; place-items: center; font-size: 22px; font-weight: 900; flex: none; box-shadow: var(--chunk); }
+.bstep .body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.bstep h3 { font-size: 19px; }
+.ticks { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 15px; }
+.ticks li { display: flex; gap: 8px; align-items: baseline; }
+.ticks li::before { content: "✓"; font-weight: 900; color: var(--green); }
+.ticks li.opt::before { content: "+"; color: var(--muted); }
+.paste { display: flex; gap: 10px; flex-wrap: wrap; }
+.paste input { flex: 1; min-width: 200px; font-size: 17px; padding: 13px 14px; border-radius: 14px; background: var(--panel); }
+@media (max-width: 760px) {
+  #welcome { padding: 12px; }
+  .wcard { padding: 26px 18px 20px; border-radius: 24px; gap: 16px; }
+  h1.hero { font-size: 26px; }
+  .lead { font-size: 16px; }
+  .steps { grid-template-columns: 1fr; gap: 10px; }
+  .wstep { flex-direction: row; align-items: center; gap: 12px; padding: 14px; }
+  .wstep .emo { display: none; }
+  .cta .big { width: 100%; }
+  .bstep { padding: 16px; gap: 12px; }
+}
+
+/* ---------- layer cards ---------- */
+.layer { border-radius: 18px; border: 2px solid var(--line); border-top: 7px solid var(--lc); padding: 14px; display: flex; flex-direction: column; gap: 10px; background: var(--panel); }
+.layer.off { opacity: .6; }
+.layer-head { display: flex; align-items: center; gap: 10px; }
+.lbadge { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: color-mix(in srgb, var(--lc) 16%, transparent); flex: none; }
+.lbadge .sw { width: 16px; height: 16px; }
+.layer-head .name { font-weight: 900; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.layer-sub { font-size: 13px; color: var(--muted); font-weight: 600; }
+.stat { font-size: 14px; }
+.stat b { font-size: 22px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.count { font-variant-numeric: tabular-nums; font-size: 12.5px; color: var(--muted); font-weight: 700; }
+.switch { appearance: none; -webkit-appearance: none; width: 48px; height: 28px; border-radius: 999px; background: var(--line); position: relative; cursor: pointer; flex: none; margin: 0; transition: background .15s; }
+.switch::before { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .3); transition: transform .15s; }
+.switch:checked { background: var(--green); }
+.switch:checked::before { transform: translateX(20px); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px; }
+.legend button, .fchip { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 5px 11px; font-size: 13.5px; font-weight: 700;
+  background: var(--bg); border: 2px solid transparent; }
+.legend button:hover, .fchip:hover { border-color: var(--accent); }
+.legend button[aria-pressed="false"], .fchip[aria-pressed="false"] { opacity: .5; text-decoration: line-through; background: none; border-color: var(--line); }
+.fchip[aria-pressed="true"] { background: var(--accent-soft); }
+.legend .label { min-width: 0; }
+.sw { width: 13px; height: 13px; border-radius: 50%; border: 2px solid rgb(0 0 0 / .18); flex: none; display: inline-block; }
+.sw.square { border-radius: 3px; transform: rotate(45deg) scale(.85); }
+.filter { display: flex; flex-direction: column; gap: 6px; }
+.filter-head { display: flex; align-items: center; gap: 6px; }
+.filter-head .layer-sub { flex: 1; }
+.filter-head button { border: 0; background: none; color: var(--muted); padding: 0 4px; font-size: 18px; line-height: 1; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.layer-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pickrow { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted); font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
+.pickrow select { padding: 7px 10px; font-size: 14px; text-transform: none; letter-spacing: 0; color: var(--ink); }
+.layer-foot { display: flex; justify-content: flex-end; }
+.empty { border: 2px dashed var(--line); border-radius: 18px; padding: 20px; text-align: center; display: flex; flex-direction: column; gap: 4px; align-items: center; }
+.empty-icon { font-size: 34px; }
+.add { width: 100%; }
+.sync { font-size: 13px; font-weight: 600; }
+
+/* ---------- tool drawers ---------- */
+details.tool { border-radius: 18px; background: var(--bg); }
+details.tool > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 12px; padding: 12px 14px; font-weight: 800; font-size: 16px; color: var(--ink); }
+details.tool > summary::-webkit-details-marker { display: none; }
+details.tool > summary::after { content: "›"; margin-left: auto; font-size: 22px; color: var(--muted); transition: transform .15s; }
+details.tool[open] > summary::after { transform: rotate(90deg); }
+.ticon { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: var(--tc, var(--panel)); font-size: 18px; flex: none; }
+.tool-body { padding: 0 14px 14px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
+details:not(.tool) > summary { cursor: pointer; color: var(--muted); font-size: 12.5px; font-weight: 700; }
+pre.diag { font-family: var(--font-data); font-size: 11px; white-space: pre-wrap; word-break: break-word; background: var(--bg); padding: 8px; border-radius: 10px; max-height: 200px; overflow: auto; margin: 6px 0 0; }
+.bounds { display: flex; flex-direction: column; gap: 8px; }
+.bounds label { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 700; cursor: pointer; }
+.bounds input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--green); }
+.bline { width: 24px; height: 0; border-top: 2px solid; flex: none; }
 .foot { margin-top: auto; font-size: 11.5px; color: var(--muted); }
-#status { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); background: var(--panel); color: var(--ink); box-shadow: var(--shadow);
-  border-radius: 999px; padding: 6px 14px; font-size: 13px; z-index: 3; white-space: nowrap; max-width: calc(100% - 32px); overflow: hidden; text-overflow: ellipsis; }
-.maplibregl-popup-content { background: var(--panel); color: var(--ink); border-radius: 8px; box-shadow: var(--shadow); padding: 12px 14px; font-family: var(--font-ui); max-width: 300px; }
-.maplibregl-popup-tip { border-top-color: var(--panel) !important; border-bottom-color: var(--panel) !important; }
-.maplibregl-popup-close-button { color: var(--muted); font-size: 18px; padding: 2px 6px; }
-.pop-title { font-weight: 700; font-size: 14px; margin: 0 16px 6px 0; }
-.pop-layer { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
-.pop dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; font-size: 12.5px; }
-.pop dt { color: var(--muted); }
-.pop dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
-.pop .open { display: inline-block; margin-top: 8px; font-size: 12px; color: var(--accent); }
-.maplibregl-ctrl-attrib { font-size: 10px; }
-/* staffing finder */
-.finder { border: 1.5px solid var(--accent); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.saved { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.saved li { display: flex; align-items: center; gap: 6px; }
+.saved li .go { flex: 1; min-width: 0; text-align: left; border: 0; background: var(--panel); border-radius: 12px; padding: 9px 12px; font-weight: 800; color: var(--accent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.saved li .del { border: 0; background: none; color: var(--muted); padding: 2px 8px; font-size: 18px; }
+
+/* ---------- step-by-step "add a view" ---------- */
+.wiz-head { display: flex; align-items: flex-start; gap: 10px; }
+.wiz-step { font-size: 12.5px; font-weight: 900; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); }
+.wiz-title { font-size: 22px; font-weight: 900; line-height: 1.15; }
+.dots { display: flex; gap: 6px; }
+.dots span { height: 8px; flex: 1; border-radius: 999px; background: var(--line); }
+.dots span.on { background: var(--blue); }
+.tiles { display: flex; flex-direction: column; gap: 8px; }
+.tile { display: flex; align-items: center; gap: 12px; text-align: left; width: 100%; padding: 13px 14px; border-radius: 16px; border: 2px solid var(--line); background: var(--panel); font-weight: 800; font-size: 16px; }
+.tile:hover { border-color: var(--accent); background: var(--accent-soft); }
+.tile[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.tile .ti { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 20px; flex: none; background: var(--tc, var(--bg)); }
+.tile .tt { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.tile small { display: block; font-size: 13px; font-weight: 600; color: var(--muted); }
+.tile .go { color: var(--muted); font-size: 20px; }
+.tile .sws { display: flex; gap: 3px; flex-wrap: wrap; margin-top: 4px; }
+.badge { display: inline-block; font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: var(--green-soft); color: var(--ink); margin-top: 3px; }
+.badge.no { background: var(--bg); color: var(--muted); }
+.crumbs { display: flex; align-items: center; gap: 8px; background: var(--bg); border-radius: 14px; padding: 10px 12px; font-size: 14px; font-weight: 700; }
+.q { display: flex; flex-direction: column; gap: 8px; }
+.form { display: flex; flex-direction: column; gap: 10px; }
+label.field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); font-weight: 700; }
+.checks { display: flex; flex-direction: column; gap: 4px; max-height: 190px; overflow-y: auto; border: 2px solid var(--line); border-radius: 12px; padding: 8px 10px; background: var(--bg); }
+.checks label { display: flex; gap: 8px; align-items: center; font-size: 14px; font-weight: 600; color: var(--ink); }
+details.more { border-radius: 16px; border: 2px solid var(--line); padding: 10px 14px; }
+details.more > summary { font-size: 15px; color: var(--ink); font-weight: 800; }
+details.more[open] > summary { margin-bottom: 10px; }
+.danger { color: var(--err-ink) !important; }
+
+/* ---------- find nearby ---------- */
+.finder { border: 3px solid var(--blue); border-radius: 20px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
 .finder[hidden] { display: none; }
 .finder-head { display: flex; align-items: flex-start; gap: 8px; }
 .finder-head .t { flex: 1; min-width: 0; }
-.finder-head .t b { display: block; font-size: 15px; }
-.facts { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: 12.5px; }
+.finder-head h2 { font-size: 12.5px; font-weight: 900; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); }
+.finder-head .t b { display: block; font-size: 19px; font-weight: 900; }
+.facts { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: 13px; }
 .facts dt { color: var(--muted); } .facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
-.seg { display: flex; flex-wrap: wrap; gap: 4px; }
-.seg button { font-size: 12px; padding: 3px 9px; border-radius: 999px; }
-.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-.cands { list-style: none; margin: 0; padding: 0; max-height: 340px; overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; }
-.cands li { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--line); padding: 0 6px 0 0; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg button { font-size: 14px; padding: 6px 12px; border-radius: 999px; }
+.seg button[aria-pressed="true"] { background: var(--blue); color: var(--accent-ink); border-color: var(--blue); }
+.cands { list-style: none; margin: 0; padding: 0; max-height: 360px; overflow-y: auto; border: 2px solid var(--line); border-radius: 14px; }
+.cands li { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--line); padding: 0 8px 0 0; }
 .cands li:last-child { border-bottom: 0; }
-.cands .who { display: flex; flex: 1; min-width: 0; gap: 8px; align-items: center; border: 0; border-radius: 0; padding: 6px 8px; text-align: left; font-weight: 400; background: none; }
+.cands .who { display: flex; flex: 1; min-width: 0; gap: 8px; align-items: center; border: 0; border-radius: 0; padding: 8px 10px; text-align: left; font-weight: 700; background: none; }
 .cands .who:hover { background: var(--accent-soft); }
 .cands .nm { flex: 1; min-width: 0; }
-.cands .nm small { display: block; color: var(--muted); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cands .assign { font-size: 12px; padding: 3px 8px; flex: none; }
-.saved { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-.saved li { display: flex; align-items: center; gap: 6px; }
-.saved li .go { flex: 1; min-width: 0; text-align: left; border: 0; background: none; padding: 4px 4px; font-weight: 500; color: var(--accent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.saved li .del { border: 0; background: none; color: var(--muted); padding: 2px 6px; }
-.privacy-note { font-size: 12.5px; padding: 8px 10px; border-radius: 6px; background: var(--accent-soft); }
-.privacy-note summary { color: var(--ink); font-size: 12.5px; font-weight: 600; }
-.privacy-note p { margin: 6px 0 0; }
-.pop .actions { margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.pop .actions button { font-size: 12px; padding: 4px 10px; }
-#app.nodata .needs-data { display: none; }
-.welcome h2.big { font-size: 16px; text-transform: none; letter-spacing: 0; color: var(--ink); font-weight: 700; }
-.welcome p { margin: 0; font-size: 13px; }
-.welcome ol { margin: 0; padding-left: 18px; font-size: 13px; display: flex; flex-direction: column; gap: 3px; }
-.or { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
-.or::before, .or::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
-.pickrow { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
-.pickrow select { flex: 1; padding: 3px 6px; font-size: 12.5px; }
-.filter-head { display: flex; align-items: center; gap: 6px; }
-.filter-head .layer-sub { flex: 1; }
-.filter-head button { border: 0; background: none; color: var(--muted); padding: 0 4px; font-size: 15px; line-height: 1; }
-.toast { font-size: 12.5px; padding: 6px 10px; border-radius: 6px; background: var(--accent-soft); display: flex; gap: 8px; align-items: center; }
+.cands .nm small { display: block; color: var(--muted); font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cands .assign { font-size: 13px; padding: 5px 10px; flex: none; }
+.toast { font-size: 14px; padding: 10px 12px; border-radius: 12px; background: var(--green-soft); display: flex; gap: 8px; align-items: center; font-weight: 700; }
 .toast.err { background: var(--err-bg); color: var(--err-ink); }
+
+/* ---------- map bits ---------- */
+#status { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--panel); box-shadow: var(--shadow);
+  border-radius: 999px; padding: 9px 18px; font-size: 14px; font-weight: 700; z-index: 3; white-space: nowrap; max-width: calc(100% - 32px); overflow: hidden; text-overflow: ellipsis; }
+.maplibregl-popup-content { background: var(--panel); color: var(--ink); border-radius: 18px; box-shadow: var(--shadow); padding: 14px 16px; font-family: var(--font-ui); max-width: 310px; }
+.maplibregl-popup-tip { border-top-color: var(--panel) !important; border-bottom-color: var(--panel) !important; }
+.maplibregl-popup-close-button { color: var(--muted); font-size: 20px; padding: 4px 8px; }
+.pop-title { font-weight: 900; font-size: 17px; margin: 0 18px 8px 0; line-height: 1.2; }
+.pop-layer { font-size: 11.5px; font-weight: 900; text-transform: uppercase; letter-spacing: .07em; color: var(--accent); }
+.pop dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; font-size: 13.5px; }
+.pop dt { color: var(--muted); font-weight: 600; }
+.pop dd { margin: 0; min-width: 0; overflow-wrap: anywhere; font-weight: 700; }
+.pop select { padding: 4px 8px; border-radius: 10px; font-size: 13.5px; }
+.pop .open { display: inline-block; margin-top: 10px; font-size: 13px; }
+.pop .actions { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.pop .actions button { font-size: 14px; padding: 8px 14px; }
+.pop-note { margin-top: 8px; font-size: 11.5px; color: var(--muted); }
+.maplibregl-ctrl-attrib { font-size: 10px; }
+.maplibregl-ctrl-group { border-radius: 12px !important; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 
-<div id="app">
+<div id="app" class="nodata">
   <aside id="panel" aria-label="Map controls">
     <div class="brand">
-      <div><h1>AirMaps</h1><small>Airtable views on a map</small></div>
-      <div class="row" style="flex-wrap:nowrap"><span id="modeChip" class="chip example" hidden></span>
-        <button id="panelClose" class="panel-close" type="button" aria-label="Close panel" title="Close panel">×</button></div>
+      <div class="logo" aria-hidden="true">📍</div>
+      <div class="grow"><h1>AirMaps</h1><small>Your Airtable, on a map</small></div>
+      <button id="helpBtn" class="iconbtn" type="button" aria-label="How AirMaps works" title="How AirMaps works">?</button>
+      <button id="panelClose" class="iconbtn" type="button" aria-label="Hide this panel" title="Hide this panel">×</button>
     </div>
+    <div id="connectBox" class="main-only"></div>
     <div id="finder" class="finder" hidden></div>
-    <div id="connectBox" class="section"></div>
-    <div class="section needs-data">
-      <h2>Find nearby</h2>
-      <div class="muted" style="font-size:12.5px">Click any pin and choose <b>Find nearby</b> to list records from another layer around it, or outline an area on the map.</div>
-      <div class="row"><button id="drawBtn" type="button">✎ Draw an area</button></div>
-    </div>
-    <div class="section needs-data">
-      <h2>Saved views</h2>
-      <div id="saved" class="section"></div>
-    </div>
-    <div class="section needs-data">
-      <div class="row"><h2 class="grow">Layers</h2><button id="addLayer" class="link" type="button">+ Add layer</button></div>
+    <div id="editor" class="section" hidden></div>
+    <section class="section needs-data main-only">
+      <h2>Your views on the map</h2>
       <div id="sync" class="row muted sync" hidden></div>
       <div id="layers" class="section"></div>
-    </div>
-    <div class="section">
-      <h2>Reference layers</h2>
-      <div class="muted" style="font-size:12px">Boundaries that come with AirMaps, not from Airtable. Available now: Fairfax County, Virginia.</div>
-      <div id="bounds" class="bounds"></div>
-    </div>
-    <div id="editor" class="section" hidden></div>
-    <details class="privacy-note" id="privacy">
-      <summary>🔒 Your data stays in your browser</summary>
-      <p>AirMaps is a static web page. It has no server, database or account system of its own, so we can’t see your Airtable data.</p>
-      <p>Your browser talks to Airtable directly, using the access token you paste in. The token and your settings are kept only in this browser’s storage on this device. <b>Forget token</b> removes it.</p>
-      <p>Records you load are kept in this tab’s memory and are never sent anywhere. The only thing written back is a change you make yourself (Assign, or a field you change in a card), and it goes straight to Airtable.</p>
-      <p>The street map, reference layers and sample base are files on this same site, so no map company sees where you look. The page’s code library (MapLibre, from cdnjs) and fonts (Google Fonts) are ordinary downloads that carry none of your data. GitHub Pages hosts the site and keeps standard visit logs, like any website.</p>
+      <button id="addLayer" class="big ghost add" type="button">＋ Add a view</button>
+    </section>
+    <details class="tool needs-data main-only">
+      <summary><span class="ticon" style="--tc:var(--pink-soft)">🔍</span>Find things nearby</summary>
+      <div class="tool-body"><p>Tap any pin, then press <b>Find nearby</b> to list things from another view around it. Or draw a shape on the map.</p>
+        <button id="drawBtn" class="big sm ghost" type="button">✏️ Draw an area</button></div>
     </details>
-    <details id="diagBox"><summary>Connection details</summary><pre id="diag" class="diag">Nothing yet.</pre></details>
-    <div class="foot">Map data © OpenStreetMap contributors, Protomaps. Boundaries: Fairfax County GIS, US Census Bureau.</div>
+    <details class="tool needs-data main-only">
+      <summary><span class="ticon" style="--tc:var(--yellow-soft)">⭐</span>Saved views</summary>
+      <div class="tool-body" id="saved"></div>
+    </details>
+    <details class="tool main-only">
+      <summary><span class="ticon" style="--tc:var(--purple-soft)">🗺️</span>Boundary lines</summary>
+      <div class="tool-body"><p class="muted small">Lines that come with AirMaps, not from Airtable. Available now: Fairfax County, Virginia.</p><div id="bounds" class="bounds"></div></div>
+    </details>
+    <details class="tool main-only" id="privacy">
+      <summary><span class="ticon" style="--tc:var(--green-soft)">🔒</span>Your data stays private</summary>
+      <div class="tool-body">
+        <p>AirMaps is a plain web page. It has no server, database or accounts of its own, so nobody else can see your Airtable data.</p>
+        <p>Your browser talks to Airtable directly, using the key you paste in. The key and your settings are kept only in this browser on this device. <b>Disconnect</b> removes the key.</p>
+        <p>Records are kept in this tab’s memory and are never sent anywhere. The only thing written back is a change you make yourself (Assign, or a field you change on a pin), and it goes straight to Airtable.</p>
+        <p class="muted small">The street map, boundary lines and sample data are files on this same site, so no map company sees where you look. The map code (MapLibre, from cdnjs) and fonts (Google Fonts) are ordinary downloads that carry none of your data. GitHub Pages hosts the site and keeps standard visit logs.</p>
+      </div>
+    </details>
+    <details id="diagBox" class="main-only"><summary>Connection details (for troubleshooting)</summary><pre id="diag" class="diag">Nothing yet.</pre></details>
+    <div class="foot main-only">Map data © OpenStreetMap contributors, Protomaps. Boundaries: Fairfax County GIS, US Census Bureau.</div>
   </aside>
   <div id="map"><div id="status" hidden></div></div>
-  <button id="panelToggle" type="button" aria-controls="panel">☰ Layers &amp; filters</button>
+  <button id="panelToggle" type="button" aria-controls="panel">☰ My views</button>
+  <div id="welcome" hidden></div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.24.0/maplibre-gl.js"></script>
@@ -217,7 +344,7 @@ const AT_COLORS = {
 };
 const FALLBACK_COLORS = ['#2d7ff9','#20c933','#fcb400','#f82b60','#8b46ff','#18bfff','#ff6f2c','#ff08c2','#20d9d2','#666666'];
 const NO_VALUE_COLOR = '#9aa3a0';
-const DEFAULT_LAYER_COLOR = ['#0f5f73', '#b2158b', '#d74d26', '#338a17'];
+const DEFAULT_LAYER_COLOR = ['#2d6cf0', '#ec3a6c', '#ff7a2f', '#14a447', '#7c4dff'];
 function choiceColor(c, i) { return (c && AT_COLORS[c]) || (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c : FALLBACK_COLORS[i % FALLBACK_COLORS.length]); }
 
 /* ---------- small helpers ---------- */
@@ -467,56 +594,99 @@ const state = {
 };
 
 /* ---------- connection UI: start screen, sample base, or your own Airtable ---------- */
-function tokenForm() {
-  if (inArtifact) return [el('div', { class: 'note', text: 'This is a preview. The live AirMaps site connects to Airtable with your own access token.' })];
-  const inp = el('input', { type: 'password', id: 'tokenInput', placeholder: 'pat…', autocomplete: 'off' });
-  const go = () => { const t = inp.value.trim(); if (t) { store.set('token', t); useToken(t); } };
-  inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
-  return [el('label', { class: 'field', for: 'tokenInput' }, 'Airtable personal access token', inp),
-    el('div', { class: 'row' }, el('button', { type: 'button', class: 'primary', text: 'Connect Airtable', onclick: go }),
-      el('a', { href: 'https://airtable.com/create/tokens', target: '_blank', rel: 'noopener', text: 'Make a token' })),
-    el('div', { class: 'muted', style: 'font-size:12px', text: 'Name the token “AirMaps”, give it the data.records:read and schema.bases:read scopes (add data.records:write if you want to change records from the map), and add the bases you want to see. It stays in this browser only.' }),
-    state.connectorError ? el('div', { class: 'note err', text: state.connectorError }) : null].filter(Boolean);
+/* ---------- welcome screen: what AirMaps is, then connect Airtable or try the sample ---------- */
+function stepBlock(n, color, emo, title, text) {
+  return el('div', { class: 'wstep', style: `--sc:var(--${color});--sc-soft:var(--${color}-soft)${color === 'yellow' ? ';--sc-ink:var(--on-yellow)' : ''}` },
+    el('div', { class: 'wtop' }, el('div', { class: 'num', text: String(n) }), el('div', { class: 'emo', 'aria-hidden': 'true', text: emo })), el('div', {}, el('h3', { text: title }), el('p', { text })));
 }
+function bigStep(n, color, title, kids) {
+  return el('div', { class: 'bstep', style: `--sc:var(--${color});--sc-soft:var(--${color}-soft)` },
+    el('div', { class: 'num', text: String(n) }), el('div', { class: 'body' }, el('h3', { text: title }), ...kids));
+}
+function renderWelcome(page) {
+  const w = $('welcome'); w.hidden = false; $('app').classList.add('welcoming');
+  const kind = state.source ? state.source.kind : null;
+  const card = el('div', { class: 'wcard', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'wTitle' });
+  if (kind) card.append(el('button', { type: 'button', class: 'iconbtn wclose', 'aria-label': 'Close', title: 'Back to the map', text: '×', onclick: hideWelcome }));
+  if (page === 'connect') {
+    const inp = el('input', { type: 'password', id: 'tokenInput', placeholder: 'Paste your key here (starts with pat…)', autocomplete: 'off', 'aria-label': 'Airtable key' });
+    const btn = el('button', { type: 'button', class: 'big green', text: 'Connect' });
+    const go = async () => { const t = inp.value.trim(); if (!t) { inp.focus(); return; } btn.disabled = true; btn.textContent = 'Connecting…'; store.set('token', t); await useToken(t); };
+    btn.addEventListener('click', go); inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+    const code = (t) => el('code', { text: t });
+    card.append(
+      el('button', { type: 'button', class: 'back', text: '← Back', onclick: () => renderWelcome('intro') }),
+      el('h1', { id: 'wTitle', class: 'hero', text: 'Connect your Airtable' }),
+      el('p', { class: 'lead', text: 'AirMaps needs a key to read your Airtable. Airtable calls it a “personal access token”. Making one takes about a minute.' }),
+      bigStep(1, 'blue', 'Make a key in Airtable', [
+        el('ul', { class: 'ticks' },
+          el('li', {}, el('span', {}, 'Name it ', el('b', { text: 'AirMaps' }))),
+          el('li', {}, el('span', {}, 'Add the scopes ', code('data.records:read'), ' and ', code('schema.bases:read'))),
+          el('li', { class: 'opt' }, el('span', {}, 'Want to change records from the map? Also add ', code('data.records:write'))),
+          el('li', {}, el('span', {}, 'Under Access, add the bases you want to see. Then press ', el('b', { text: 'Create token' }), ' and copy it.'))),
+        el('div', {}, el('a', { class: 'big blue sm', href: 'https://airtable.com/create/tokens', target: '_blank', rel: 'noopener', text: 'Open Airtable to make a key ↗' }))]),
+      inArtifact ? el('div', { class: 'note', text: 'This is a preview. The live AirMaps site connects to Airtable with your own key.' })
+        : bigStep(2, 'green', 'Paste it here', [el('div', { class: 'paste' }, inp, btn),
+          state.connectorError ? el('div', { class: 'note err', role: 'alert', text: state.connectorError }) : null].filter(Boolean)),
+      el('p', { class: 'small muted center', text: '🔒 Your key stays in this browser only. AirMaps has no server, so nobody else sees it or your data.' }));
+    w.replaceChildren(card); if (!inArtifact) setTimeout(() => inp.focus(), 50);
+    return;
+  }
+  const primary = kind
+    ? el('button', { type: 'button', class: 'big blue', text: 'Back to my map →', onclick: hideWelcome })
+    : el('button', { type: 'button', class: 'big blue', text: 'Connect my Airtable →', onclick: () => renderWelcome('connect') });
+  const secondary = kind === 'example'
+    ? el('button', { type: 'button', class: 'big yellow', text: 'Connect my Airtable', onclick: () => renderWelcome('connect') })
+    : el('button', { type: 'button', class: 'big yellow', text: 'Try it with sample data', onclick: () => { hideWelcome(); useExample(); } });
+  card.append(
+    el('div', { class: 'hero-icon', 'aria-hidden': 'true', text: '🗺️' }),
+    el('h1', { id: 'wTitle', class: 'hero', text: 'See your Airtable on a map' }),
+    el('p', { class: 'lead', text: 'AirMaps turns the records in your Airtable into pins on a map. Pick one or more views, like “Volunteers” and “Sites”, and see them all together.' }),
+    el('div', { class: 'steps' },
+      stepBlock(1, 'blue', '🔑', 'Connect', 'Link AirMaps to your Airtable with a key.'),
+      stepBlock(2, 'yellow', '📋', 'Pick views', 'Choose the views to show. Add as many as you like.'),
+      stepBlock(3, 'green', '📍', 'Explore', 'Color the pins, filter them, and tap one to see its details.')),
+    el('div', { class: 'cta' }, primary, secondary),
+    el('p', { class: 'small muted center', text: 'Any table works if it has a location: an address from Airtable’s Map extension, or latitude and longitude. The sample shows real polling places and made-up poll workers in Fairfax County, Virginia.' }));
+  w.replaceChildren(card);
+}
+function hideWelcome() { $('welcome').hidden = true; $('welcome').replaceChildren(); $('app').classList.remove('welcoming'); map.resize(); }
+
+/* the small banner at the top of the panel: sample data or connected */
 function renderConnect() {
   const box = $('connectBox'); box.replaceChildren();
   const kind = state.source ? state.source.kind : null;
   $('app').classList.toggle('nodata', !kind);
-  const chip = $('modeChip'); chip.hidden = !kind; chip.textContent = kind === 'example' ? 'Sample base' : 'Airtable connected'; chip.className = 'chip' + (kind === 'example' ? ' example' : '');
   if (kind === 'token') {
-    box.append(el('div', { class: 'row' },
-      el('span', { class: 'grow muted', text: 'Reading Airtable with your AirMaps access token.' }),
-      el('button', { type: 'button', class: 'link', text: 'Forget token', onclick: () => { store.del('token'); showStart(); } })));
-    return;
+    box.append(el('div', { class: 'banner live' }, el('span', { style: 'font-size:22px', 'aria-hidden': 'true', text: '✅' }),
+      el('div', { class: 'grow' }, el('b', { text: 'Connected to Airtable' })),
+      el('button', { type: 'button', class: 'link', text: 'Disconnect', onclick: () => { store.del('token'); showStart(); } })));
+  } else if (kind === 'example') {
+    box.append(el('div', { class: 'banner sample' },
+      el('div', {}, el('b', { text: '👋 You’re looking at sample data' }),
+        el('div', { style: 'margin-top:4px', text: 'Polling places and poll workers in Fairfax County. Click around! Changes stay in this tab.' })),
+      el('div', { class: 'row' }, el('button', { type: 'button', class: 'big blue sm', text: 'Use my Airtable', onclick: () => renderWelcome('connect') }),
+        el('button', { type: 'button', class: 'link', text: 'Reset sample', onclick: () => { store.del('layers:example'); state.hidden = null; useExample(); } }))));
   }
-  if (kind === 'example') {
-    box.append(el('div', { class: 'note warn' }, el('b', { text: 'You’re looking at a sample base. ' }),
-      'It works the way a connected Airtable base does: add layers from its tables and views, color and filter pins by any field, find nearby records and assign them. Changes stay in this tab.'),
-      el('div', { class: 'row' }, el('button', { type: 'button', text: 'Connect your own Airtable', onclick: showStart }),
-        el('button', { type: 'button', class: 'link', text: 'Reset sample', onclick: () => { store.del('layers:example'); state.hidden = null; useExample(); } })));
-    return;
-  }
-  box.classList.add('welcome');
-  box.append(el('h2', { class: 'big', text: 'Put any Airtable view on a map' }),
-    el('p', { class: 'muted', text: 'AirMaps shows records from your own Airtable bases as pins. It isn’t tied to one kind of data: people, places, sites, deliveries, anything with a location.' }),
-    el('ol', {}, el('li', { text: 'Connect Airtable with an access token.' }),
-      el('li', { text: 'Add a layer for each view you want to see. Any table with an address geocache, latitude and longitude, or a “lat, lng” field works.' }),
-      el('li', { text: 'Choose which fields color the pins and which fields filter them. Click a pin to see the fields in its view.' })),
-    ...tokenForm(),
-    el('div', { class: 'or', text: 'or' }),
-    el('div', { class: 'row' }, el('button', { type: 'button', text: 'Load the sample base', onclick: () => useExample() })),
-    el('div', { class: 'muted', style: 'font-size:12px', text: 'A made-up base of polling places and poll workers in Fairfax County, Virginia, with county, district and precinct boundaries as reference layers.' }));
 }
-function showStart() { state.source = null; state.layers = []; state.lastSync = null; store.set('mode', 'start'); closeFinder(); closeEditor(); clearMapData(); loadBoundsFor('start'); renderConnect(); renderLayers(); renderSync(); setPanel(true); }
+function showStart() { state.source = null; state.layers = []; state.lastSync = null; store.set('mode', 'start'); closeFinder(); closeEditor(); clearMapData(); loadBoundsFor('start'); renderConnect(); renderLayers(); renderSync(); renderWelcome('intro'); }
 
 function explain(e) { return (e && e.message) || 'Something went wrong talking to Airtable.'; }
 
 async function useToken(t) {
   state.connectorError = null;
-  try { const src = tokenSource(t); await src.listBases(); state.source = src; store.set('mode', 'token'); state.layers = store.get('layers:token', []); closeFinder(); loadBoundsFor('token'); renderConnect(); renderLayers(); renderSaved(); clearMapData(); if (!state.layers.length) openEditor(null); else loadAll(); }
-  catch (e) { state.connectorError = e.message + (e.code === 'http_401' ? ' Check that it has data.records:read and schema.bases:read scopes and access to your base.' : ''); renderConnect(); }
+  try {
+    const src = tokenSource(t); await src.listBases();
+    state.source = src; store.set('mode', 'token'); state.layers = store.get('layers:token', []);
+    hideWelcome(); closeFinder(); closeEditor(); loadBoundsFor('token'); renderConnect(); renderLayers(); renderSaved(); clearMapData(); setPanel(true);
+    if (!state.layers.length) openEditor(null); else loadAll();
+  } catch (e) {
+    state.connectorError = e.code === 'http_401' ? 'Airtable didn’t accept that key. Check that you copied all of it and gave it the two scopes above.' : explain(e);
+    if (!state.source) loadBoundsFor('start');
+    renderConnect(); renderWelcome('connect');
+  }
 }
-function useExample() { state.lastSync = null; if (!state.hidden) state.hidden = { ...state.example.defaultHidden }; state.source = state.example; state.layers = store.get('layers:example', null) || state.example.defaultLayers.map((l) => ({ ...l })); store.set('mode', 'example'); closeFinder(); loadBoundsFor('example'); renderConnect(); renderLayers(); renderSaved(); clearMapData(); loadAll(); }
+function useExample() { state.lastSync = null; if (!state.hidden) state.hidden = { ...state.example.defaultHidden }; state.source = state.example; state.layers = store.get('layers:example', null) || state.example.defaultLayers.map((l) => ({ ...l })); store.set('mode', 'example'); hideWelcome(); closeFinder(); closeEditor(); loadBoundsFor('example'); renderConnect(); renderLayers(); renderSaved(); clearMapData(); setPanel(true); loadAll(); }
 function saveLayers() { if (state.source) store.set('layers:' + state.source.kind, state.layers); }
 
 /* ---------- layer list + legend ---------- */
@@ -538,38 +708,39 @@ function choiceName(v) { if (Array.isArray(v)) v = v[0]; if (v === true) return 
 // fields that can color pins or filter them: single and multiple selects, and checkboxes
 const PICKABLE = ['singleSelect', 'multipleSelects', 'checkbox'];
 
+function layerColor(idx) { return DEFAULT_LAYER_COLOR[idx % DEFAULT_LAYER_COLOR.length]; }
 function renderLayers() {
   const box = $('layers'); box.replaceChildren();
-  if (!state.layers.length) { box.append(el('div', { class: 'muted', text: 'No layers yet. Add one to put a view on the map.' })); return; }
+  if (!state.layers.length) { box.append(el('div', { class: 'empty' }, el('div', { class: 'empty-icon', 'aria-hidden': 'true', text: '🗺️' }), el('b', { text: 'Nothing on the map yet' }),
+    el('span', { class: 'muted small', text: 'Add a view from your Airtable to see its records as pins.' }))); return; }
   state.layers.forEach((layer, idx) => {
     const ld = state.loaded.get(layer.id);
-    const color = DEFAULT_LAYER_COLOR[idx % DEFAULT_LAYER_COLOR.length];
-    const vis = el('input', { type: 'checkbox', id: 'vis-' + layer.id, 'aria-label': 'Show ' + layer.tableName, onchange: (e) => { layer.visible = e.target.checked; saveLayers(); applyVisibility(); } });
+    const color = layerColor(idx);
+    const vis = el('input', { type: 'checkbox', class: 'switch', role: 'switch', id: 'vis-' + layer.id, 'aria-label': 'Show ' + layer.tableName, title: 'Show or hide these pins',
+      onchange: (e) => { layer.visible = e.target.checked; saveLayers(); applyVisibility(); card.classList.toggle('off', !e.target.checked); } });
     vis.checked = layer.visible !== false;
-    const card = el('div', { class: 'layer' },
-      el('div', { class: 'layer-head' }, vis, shapeSwatch(layer.shape, 'var(--muted)'),
-        el('span', { class: 'name', text: layer.tableName }),
-        el('button', { type: 'button', class: 'link', text: 'Edit', onclick: () => openEditor(layer) })),
-      el('div', { class: 'layer-sub' }, [layer.baseName, layer.viewName].filter(Boolean).join(' · ')));
-    if (!ld) card.append(el('div', { class: 'count', text: 'Not loaded' }));
-    else if (ld.loading) card.append(el('div', { class: 'count', text: `Loading… ${ld.progress || 0} records` }));
+    const card = el('div', { class: 'layer' + (layer.visible === false ? ' off' : ''), style: `--lc:${color}` },
+      el('div', { class: 'layer-head' }, el('span', { class: 'lbadge' }, shapeSwatch(layer.shape, color)),
+        el('div', { class: 'grow' }, el('div', { class: 'name', text: layer.tableName }),
+          el('div', { class: 'layer-sub', text: layer.viewName && layer.viewName !== 'All records' ? 'View: ' + layer.viewName : 'All records' })), vis));
+    if (!ld) card.append(el('div', { class: 'count', text: 'Not loaded yet' }));
+    else if (ld.loading) card.append(el('div', { class: 'stat' }, el('b', { text: '⏳' }), ` Loading… ${(ld.progress || 0).toLocaleString('en-US')} records so far`));
     else if (ld.error) card.append(el('div', { class: 'note err', text: ld.error }));
     else {
-      card.append(el('div', { class: 'count', text: `${ld.located.length} on map` + (ld.missing ? ` · ${ld.missing} without a location` : '') }));
-      if (ld.missing && !ld.located.length) card.append(el('div', { class: 'note warn', text: 'No records had a readable location. Check the location fields under Edit.' }));
+      card.append(el('div', { class: 'stat' }, el('b', { text: ld.located.length.toLocaleString('en-US') }), ' on the map',
+        ld.missing ? el('span', { class: 'muted', text: ` · ${ld.missing.toLocaleString('en-US')} have no location` }) : null));
+      if (ld.missing && !ld.located.length) card.append(el('div', { class: 'note warn', text: 'None of these records had a location AirMaps could read. Open Settings and check “Where does each pin go?”.' }));
       const pickable = ld.table.fields.filter((f) => PICKABLE.includes(f.type));
       const opt = (v, t, sel) => { const o = el('option', { value: v, text: t }); if (sel) o.selected = true; return o; };
       const change = (fn) => { fn(); saveLayers(); renderLayers(); drawAll(); if (finder.active) renderFinder(); };
-      // color: any select or checkbox field in this table
-      card.append(el('label', { class: 'pickrow' }, 'Color by', el('select', { 'aria-label': 'Color ' + layer.tableName + ' pins by',
-        onchange: (e) => change(() => { layer.colorField = e.target.value; layer.filters = (layer.filters || []).filter((x) => x !== layer.colorField); }) },
-        opt('', 'One color', !layer.colorField), pickable.map((f) => opt(f.id, f.name, f.id === layer.colorField)))));
+      // legend: tap a color to hide or show it
       const lc = layerChoices(layer);
       if (lc) {
         const hidden = hiddenSet(layer, lc.field.id);
-        card.append(el('div', { class: 'legend' }, lc.list.map((c) => el('button', { type: 'button', 'aria-pressed': String(!hidden.has(c.name)), title: 'Show or hide ' + (c.label || c.name),
-          onclick: () => toggleHidden(layer, lc.field.id, c.name) },
-          shapeSwatch(layer.shape, c.color), el('span', { class: 'label', text: c.label || c.name }), el('span', { class: 'count', text: String(c.count) })))));
+        card.append(el('div', { class: 'layer-sub', text: lc.field.name + ' · tap to hide or show' }),
+          el('div', { class: 'legend' }, lc.list.map((c) => el('button', { type: 'button', 'aria-pressed': String(!hidden.has(c.name)), title: 'Show or hide ' + (c.label || c.name),
+            onclick: () => toggleHidden(layer, lc.field.id, c.name) },
+            shapeSwatch(layer.shape, c.color), el('span', { class: 'label', text: c.label || c.name }), el('span', { class: 'count', text: c.count.toLocaleString('en-US') })))));
       }
       // filters: as many fields as you like, each with on/off chips for its values
       for (const fid of layer.filters || []) {
@@ -579,129 +750,180 @@ function renderLayers() {
             el('button', { type: 'button', title: 'Remove this filter', 'aria-label': 'Remove filter ' + fc.field.name, text: '×', onclick: () => change(() => {
               layer.filters = layer.filters.filter((x) => x !== fid); const h = { ...(state.hidden || {}) }; delete h[layer.id + '|' + fid]; state.hidden = h; store.set('hidden2', h); }) })),
           el('div', { class: 'chips' }, fc.list.map((c) => el('button', { type: 'button', class: 'fchip', 'aria-pressed': String(!hidden.has(c.name)), onclick: () => toggleHidden(layer, fid, c.name) },
-            c.label || c.name, el('span', { class: 'count', text: String(c.count) }))))));
+            c.label || c.name, el('span', { class: 'count', text: c.count.toLocaleString('en-US') }))))));
       }
       const more = pickable.filter((f) => f.id !== layer.colorField && !(layer.filters || []).includes(f.id));
-      if (more.length) card.append(el('label', { class: 'pickrow' }, 'Add a filter', el('select', { 'aria-label': 'Add a filter to ' + layer.tableName,
+      const tools = el('div', { class: 'layer-tools' });
+      if (pickable.length) tools.append(el('label', { class: 'pickrow' }, '🎨 Color by', el('select', { 'aria-label': 'Color ' + layer.tableName + ' pins by',
+        onchange: (e) => change(() => { layer.colorField = e.target.value; layer.filters = (layer.filters || []).filter((x) => x !== layer.colorField); }) },
+        opt('', 'One color', !layer.colorField), pickable.map((f) => opt(f.id, f.name, f.id === layer.colorField)))));
+      if (more.length) tools.append(el('label', { class: 'pickrow' }, '🔎 Filter by', el('select', { 'aria-label': 'Add a filter to ' + layer.tableName,
         onchange: (e) => { const v = e.target.value; if (v) change(() => { layer.filters = [...(layer.filters || []), v]; }); } },
-        opt('', 'Choose a field…', true), more.map((f) => opt(f.id, f.name)))));
-      if (!pickable.length) card.append(el('div', { class: 'muted', style: 'font-size:12px', text: 'Add a single select or checkbox field to this table to color and filter its pins.' }));
+        opt('', 'Pick a field…', true), more.map((f) => opt(f.id, f.name)))));
+      if (tools.childNodes.length) card.append(tools);
+      if (!pickable.length) card.append(el('div', { class: 'muted small', text: 'Tip: add a single select or checkbox field to this table to color and filter its pins.' }));
     }
+    card.append(el('div', { class: 'layer-foot' }, el('button', { type: 'button', class: 'link', text: '⚙️ Settings', onclick: () => openEditor(layer) })));
     box.append(card);
   });
 }
 
-/* ---------- layer editor ---------- */
+/* ---------- add a view, one question at a time: base → table → view → how it looks ---------- */
+function hasLocation(fields) { const g = guessLocation(fields); return g.mode === 'latlng' || !!g.field; }
 async function openEditor(layer) {
-  const ed = $('editor'); ed.hidden = false; ed.replaceChildren(el('div', { class: 'muted', text: 'Loading bases…' }));
-  ed.scrollIntoView({ block: 'nearest' });
+  const ed = $('editor'); ed.hidden = false; $('app').classList.add('editing'); closeFinder(); setPanel(true);
+  ed.replaceChildren(el('div', { class: 'muted', text: 'Loading your bases…' }));
+  $('panel').scrollTop = 0;
   const src = state.source;
   const draft = layer ? JSON.parse(JSON.stringify(layer)) : { id: 'l' + Date.now().toString(36), shape: state.layers.length ? 'square' : 'circle', visible: true, popupFields: [] };
-  let bases = [], tables = [];
-  try { bases = await src.listBases(); } catch (e) { ed.replaceChildren(el('div', { class: 'note err', text: explain(e) })); return; }
-  if (!draft.baseId && bases.length === 1) draft.baseId = bases[0].id;
-
-  const form = el('form', { class: 'form', onsubmit: (e) => e.preventDefault() });
-  ed.replaceChildren(el('div', { class: 'row' }, el('h2', { class: 'grow', text: layer ? 'Edit layer' : 'New layer' })), form);
+  let bases = [], tables = [], step = layer ? 4 : 1, locOpen = false;
+  try { bases = await src.listBases(); } catch (e) { ed.replaceChildren(el('div', { class: 'note err', text: explain(e) }), el('button', { type: 'button', text: 'Close', onclick: closeEditor })); return; }
+  if (!draft.baseId && bases.length === 1) { draft.baseId = bases[0].id; step = 2; }
+  const skipBase = !layer && bases.length === 1;
 
   const opt = (v, t, sel) => { const o = el('option', { value: v, text: t }); if (sel) o.selected = true; return o; };
   const sel = (id, label, options, onchange) => { const s = el('select', { id, onchange }, options); return [s, el('label', { class: 'field', for: id }, label, s)]; };
+  const tile = (icon, title, sub, pressed, onclick, tc) => el('button', { type: 'button', class: 'tile', 'aria-pressed': pressed ? 'true' : 'false', onclick },
+    el('span', { class: 'ti', style: tc ? `--tc:${tc}` : null, 'aria-hidden': 'true', text: icon }), el('span', { class: 'tt' }, title, sub || null), el('span', { class: 'go', 'aria-hidden': 'true', text: '›' }));
+  const go = (n) => { step = n; render(); $('panel').scrollTop = 0; };
 
   async function render() {
-    form.replaceChildren();
-    const [bSel, bLab] = sel('ed-base', 'Base', [opt('', 'Choose a base…'), ...bases.map((b) => opt(b.id, b.name, b.id === draft.baseId))],
-      async (e) => { draft.baseId = e.target.value; draft.tableId = ''; tables = []; await loadTables(); render(); });
-    form.append(bLab);
-    if (!draft.baseId) return finish();
-    if (!tables.length) { form.append(el('div', { class: 'muted', text: 'Loading tables…' })); await loadTables(); return render(); }
-    const [tSel, tLab] = sel('ed-table', 'Table', [opt('', 'Choose a table…'), ...tables.map((t) => opt(t.id, t.name, t.id === draft.tableId))],
-      (e) => { draft.tableId = e.target.value; const t = tables.find((x) => x.id === draft.tableId); draft.viewId = ''; draft.location = t ? guessLocation(t.fields) : null;
-        const ss = t && t.fields.find((f) => f.type === 'singleSelect'); draft.colorField = ss ? ss.id : ''; draft.popupFields = t ? t.fields.filter((f) => f.id !== t.primaryFieldId && !/lat|lng|lon|geo/i.test(f.name)).slice(0, 5).map((f) => f.id) : []; render(); });
-    form.append(tLab);
+    if (draft.baseId && !tables.length && step >= 2) {
+      ed.replaceChildren(el('div', { class: 'muted', text: 'Loading tables…' }));
+      try { tables = await src.listTables(draft.baseId); } catch (e) { ed.replaceChildren(el('div', { class: 'note err', text: explain(e) }), el('button', { type: 'button', text: 'Close', onclick: closeEditor })); return; }
+    }
     const t = tables.find((x) => x.id === draft.tableId);
-    if (!t) return finish();
-    if (!t.fields.length) form.append(el('div', { class: 'note warn', text: 'Airtable did not send this table’s fields. Open Connection details and send them to whoever set this up.' }));
-    const [, vLab] = sel('ed-view', 'View (filters and sorts come from Airtable)', [opt('', 'All records'), ...t.views.map((v) => opt(v.id, v.name, v.id === draft.viewId))], (e) => { draft.viewId = e.target.value; draft.fieldsFromView = !!draft.viewId; render(); });
-    form.append(vLab);
+    if (step >= 3 && !t) step = 2;
+    const titles = { 1: 'Which base?', 2: 'Which table?', 3: 'Which view?', 4: layer ? 'View settings' : 'How should it look?' };
+    const first = skipBase ? 2 : 1;
+    const back = layer && step === 4 ? null : step > first ? () => go(step - 1) : null;
+    const head = el('div', { class: 'wiz-head' },
+      back ? el('button', { type: 'button', class: 'iconbtn', 'aria-label': 'Back', title: 'Back', text: '←', onclick: back }) : null,
+      el('div', { class: 'grow' }, el('div', { class: 'wiz-step', text: layer ? (t ? t.name : 'Edit view') : `Add a view · step ${step - first + 1} of ${5 - first}` }), el('h2', { class: 'wiz-title', text: titles[step] })),
+      el('button', { type: 'button', class: 'link', style: 'margin-top:2px', text: 'Cancel', onclick: closeEditor }));
+    const kids = [head];
+    if (!layer) kids.push(el('div', { class: 'dots', 'aria-hidden': 'true' }, [1, 2, 3, 4].filter((n) => n >= first).map((n) => el('span', { class: n <= step ? 'on' : '' }))));
 
-    // location
+    if (step === 1) {
+      kids.push(el('p', { class: 'muted', text: 'A base is one Airtable project. Pick the one with the records you want to map.' }),
+        el('div', { class: 'tiles' }, bases.map((b) => tile('🗂️', b.name, null, b.id === draft.baseId, () => {
+          if (draft.baseId !== b.id) { draft.baseId = b.id; draft.tableId = ''; tables = []; } go(2); }, 'var(--blue-soft)'))));
+      if (!bases.length) kids.push(el('div', { class: 'note warn', text: 'Your key can’t see any bases yet. In Airtable, edit the key and add bases under Access.' }));
+    } else if (step === 2) {
+      kids.push(el('p', { class: 'muted', text: 'Pick the table with the things you want as pins, like people or places.' }),
+        el('div', { class: 'tiles' }, tables.map((x) => { const ok = hasLocation(x.fields);
+          return tile('📋', x.name, el('small', {}, el('span', { class: 'badge' + (ok ? '' : ' no'), text: ok ? '📍 Has locations' : 'No location field found' })), x.id === draft.tableId, () => {
+            if (draft.tableId !== x.id) {
+              draft.tableId = x.id; draft.viewId = ''; draft.location = guessLocation(x.fields); draft.filters = [];
+              const ss = x.fields.find((f) => f.type === 'singleSelect'); draft.colorField = ss ? ss.id : '';
+              draft.popupFields = x.fields.filter((f) => f.id !== x.primaryFieldId && !/lat|lng|lon|geo/i.test(f.name)).slice(0, 5).map((f) => f.id);
+            }
+            go(3); }, 'var(--yellow-soft)'); })));
+    } else if (step === 3) {
+      kids.push(el('p', { class: 'muted', text: 'A view shows the records you want, with the filters you set up in Airtable.' }),
+        el('div', { class: 'tiles' },
+          tile('📚', 'All records', el('small', { text: 'Everything in ' + t.name }), !!layer && !draft.viewId, () => { draft.viewId = ''; draft.fieldsFromView = false; go(4); }, 'var(--green-soft)'),
+          t.views.map((v) => tile('👁️', v.name, null, v.id === draft.viewId, () => { draft.viewId = v.id; draft.fieldsFromView = true; go(4); }, 'var(--green-soft)'))));
+    } else {
+      kids.push(...lookStep(t));
+    }
+    ed.replaceChildren(...kids);
+  }
+
+  function lookStep(t) {
+    const out = [];
+    const b = bases.find((x) => x.id === draft.baseId), v = t.views.find((x) => x.id === draft.viewId);
+    out.push(el('div', { class: 'crumbs' }, el('span', { class: 'grow' }, [b && b.name, t.name, v ? v.name : 'All records'].filter(Boolean).join(' › ')),
+      el('button', { type: 'button', class: 'link', text: 'Change', onclick: () => go(skipBase ? 2 : 1) })));
+    if (!t.fields.length) out.push(el('div', { class: 'note warn', text: 'Airtable did not send this table’s fields. Open Connection details at the bottom of the panel and send them to whoever set this up.' }));
+
+    // 1. where each pin goes
     draft.location = draft.location || guessLocation(t.fields);
     const loc = draft.location;
-    const fieldOpts = (selected, filter) => [opt('', 'Choose a field…'), ...t.fields.filter(filter || (() => true)).map((f) => opt(f.id, f.name, f.id === selected))];
-    const [, mLab] = sel('ed-locmode', 'Where each record goes', [
-      opt('geocache', 'Airtable Map geocache field', loc.mode === 'geocache'), opt('latlng', 'Latitude and longitude fields', loc.mode === 'latlng'), opt('pair', 'One “lat, lng” field', loc.mode === 'pair')],
-      (e) => { draft.location = { mode: e.target.value }; if (e.target.value !== 'latlng') { const g = guessLocation(t.fields); draft.location.field = g.mode === e.target.value ? g.field : ''; } else { const g = guessLocation(t.fields); if (g.mode === 'latlng') Object.assign(draft.location, g); } render(); });
-    form.append(mLab);
-    if (loc.mode === 'latlng') {
-      const [, a] = sel('ed-lat', 'Latitude field', fieldOpts(loc.lat), (e) => (loc.lat = e.target.value));
-      const [, b] = sel('ed-lng', 'Longitude field', fieldOpts(loc.lng), (e) => (loc.lng = e.target.value));
-      form.append(a, b);
+    const fname = (id) => (t.fields.find((f) => f.id === id) || {}).name;
+    const found = loc.mode === 'latlng' ? loc.lat && loc.lng : !!loc.field;
+    const q1 = el('div', { class: 'q' }, el('h3', { text: '📍 Where does each pin go?' }));
+    if (found && !locOpen) {
+      q1.append(el('div', { class: 'note ok row' }, el('span', { class: 'grow' }, 'Using ', el('b', { text: loc.mode === 'latlng' ? `${fname(loc.lat)} + ${fname(loc.lng)}` : fname(loc.field) })),
+        el('button', { type: 'button', class: 'link', text: 'Change', onclick: () => { locOpen = true; render(); } })));
     } else {
-      const [, a] = sel('ed-locfield', loc.mode === 'geocache' ? 'Geocache field (the one the Map extension fills in)' : 'Coordinates field', fieldOpts(loc.field), (e) => (loc.field = e.target.value));
-      form.append(a);
+      if (!found) q1.append(el('div', { class: 'note warn', text: 'Pick the field that holds each record’s location. Airtable’s Map extension adds a “geocache” field; latitude and longitude fields work too.' }));
+      const fieldOpts = (selected) => [opt('', 'Pick a field…'), ...t.fields.map((f) => opt(f.id, f.name, f.id === selected))];
+      const [, mLab] = sel('ed-locmode', 'Kind of location', [
+        opt('geocache', 'Airtable Map extension (geocache field)', loc.mode === 'geocache'), opt('latlng', 'Latitude and longitude fields', loc.mode === 'latlng'), opt('pair', 'One “lat, lng” field', loc.mode === 'pair')],
+        (e) => { const g = guessLocation(t.fields); draft.location = { mode: e.target.value }; if (e.target.value === 'latlng') { if (g.mode === 'latlng') Object.assign(draft.location, g); } else draft.location.field = g.mode === e.target.value ? g.field : ''; locOpen = true; render(); });
+      q1.append(mLab);
+      if (loc.mode === 'latlng') {
+        q1.append(sel('ed-lat', 'Latitude field', fieldOpts(loc.lat), (e) => { loc.lat = e.target.value; render(); })[1], sel('ed-lng', 'Longitude field', fieldOpts(loc.lng), (e) => { loc.lng = e.target.value; render(); })[1]);
+      } else q1.append(sel('ed-locfield', loc.mode === 'geocache' ? 'Geocache field' : 'Coordinates field', fieldOpts(loc.field), (e) => { loc.field = e.target.value; render(); })[1]);
     }
+    out.push(q1);
 
-    // color
+    // 2. color
     const selects = t.fields.filter((f) => PICKABLE.includes(f.type));
-    const [, cLab] = sel('ed-color', 'Color pins by', [opt('', 'One color'), ...selects.map((f) => opt(f.id, f.name, f.id === draft.colorField))], (e) => (draft.colorField = e.target.value));
-    form.append(cLab);
-    const fchecks = el('div', { class: 'checks', id: 'ed-filters' });
-    for (const f of selects) {
-      const cb = el('input', { type: 'checkbox', id: 'ff-' + f.id, onchange: (e) => { const s = new Set(draft.filters || []); e.target.checked ? s.add(f.id) : s.delete(f.id); draft.filters = selects.map((x) => x.id).filter((id) => s.has(id)); } });
-      cb.checked = (draft.filters || []).includes(f.id);
-      fchecks.append(el('label', { for: 'ff-' + f.id }, cb, f.name));
-    }
-    if (selects.length) form.append(el('div', { class: 'field' }, el('span', { class: 'field', text: 'Filter toggles (show or hide by these fields)' }), fchecks));
-    const [, sLab] = sel('ed-shape', 'Pin shape', [opt('circle', 'Circle', draft.shape === 'circle'), opt('square', 'Diamond', draft.shape === 'square')], (e) => (draft.shape = e.target.value));
-    form.append(sLab);
+    const q2 = el('div', { class: 'q' }, el('h3', { text: '🎨 What color should the pins be?' }));
+    const idx = state.layers.findIndex((x) => x.id === draft.id), one = layerColor(idx >= 0 ? idx : state.layers.length);
+    const swatches = (f) => { const cs = f.type === 'checkbox' ? [{ color: 'greenBright' }, { color: null, gray: true }] : ((f.options && f.options.choices) || []).slice(0, 8);
+      return el('span', { class: 'sws' }, cs.map((c, i) => shapeSwatch(draft.shape, c.gray ? NO_VALUE_COLOR : choiceColor(c.color, i)))); };
+    q2.append(el('div', { class: 'tiles' },
+      tile('●', 'All one color', el('small', { text: 'Every pin looks the same' }), !draft.colorField, () => { draft.colorField = ''; render(); }, one + '33'),
+      selects.map((f) => tile('🎨', 'By ' + f.name, swatches(f), f.id === draft.colorField, () => { draft.colorField = f.id; draft.filters = (draft.filters || []).filter((x) => x !== f.id); render(); }, 'var(--purple-soft)'))));
+    if (!selects.length) q2.append(el('p', { class: 'muted small', text: 'Tip: a single select or checkbox field lets you color pins by its values.' }));
+    out.push(q2);
 
-    // popup fields: by default, whatever the view shows
+    // 3. everything else, tucked away
+    const more = el('details', { class: 'more' }, el('summary', { text: 'More options' }));
+    const mf = el('div', { class: 'form' }); more.append(mf);
+    if (selects.length) {
+      const fchecks = el('div', { class: 'checks', id: 'ed-filters' });
+      for (const f of selects) {
+        const cb = el('input', { type: 'checkbox', id: 'ff-' + f.id, onchange: (e) => { const s = new Set(draft.filters || []); e.target.checked ? s.add(f.id) : s.delete(f.id); draft.filters = selects.map((x) => x.id).filter((id) => s.has(id)); } });
+        cb.checked = (draft.filters || []).includes(f.id);
+        fchecks.append(el('label', { for: 'ff-' + f.id }, cb, f.name));
+      }
+      mf.append(el('div', { class: 'field' }, el('span', { class: 'field', text: 'Filters (show or hide pins by these fields)' }), fchecks));
+    }
+    mf.append(sel('ed-shape', 'Pin shape', [opt('circle', '● Circle', draft.shape === 'circle'), opt('square', '◆ Diamond', draft.shape === 'square')], (e) => { draft.shape = e.target.value; render(); })[1]);
     const vf = draft.viewId ? viewFields(t, draft.viewId, draft.location) : null;
     if (draft.viewId && draft.fieldsFromView == null) draft.fieldsFromView = true;
     if (vf) { const cb = el('input', { type: 'checkbox', id: 'ed-fromview', onchange: (e) => { draft.fieldsFromView = e.target.checked; if (e.target.checked) draft.popupFields = vf; render(); } });
-      cb.checked = !!draft.fieldsFromView; form.append(el('label', { class: 'row', for: 'ed-fromview', style: 'font-size:13px;flex-wrap:nowrap' }, cb, 'Card shows the fields visible in this view'));
+      cb.checked = !!draft.fieldsFromView; mf.append(el('label', { class: 'row', for: 'ed-fromview', style: 'font-size:14px;flex-wrap:nowrap;font-weight:600' }, cb, 'When you tap a pin, show the fields visible in this view'));
       if (draft.fieldsFromView) draft.popupFields = vf; }
     const checks = el('div', { class: 'checks', id: 'ed-popup' });
     for (const f of t.fields) {
       if (f.id === t.primaryFieldId) continue;
       const cb = el('input', { type: 'checkbox', id: 'pf-' + f.id, onchange: (e) => { const s = new Set(draft.popupFields); e.target.checked ? s.add(f.id) : s.delete(f.id); draft.popupFields = t.fields.map((x) => x.id).filter((id) => s.has(id)); } });
-      cb.checked = draft.popupFields.includes(f.id); if (vf && draft.fieldsFromView) cb.disabled = true;
+      cb.checked = (draft.popupFields || []).includes(f.id); if (vf && draft.fieldsFromView) cb.disabled = true;
       checks.append(el('label', { for: 'pf-' + f.id }, cb, f.name));
     }
-    form.append(el('div', { class: 'field' }, el('span', { class: 'field', text: 'Show in the pin’s card' }), checks));
-    // fields people may change from the map (written straight back to Airtable)
+    mf.append(el('div', { class: 'field' }, el('span', { class: 'field', text: 'Fields to show when you tap a pin' }), checks));
     const editable = t.fields.filter((f) => f.type === 'singleSelect' || f.type === 'checkbox');
     if (editable.length) {
       const ec = el('div', { class: 'checks', id: 'ed-edit' });
       for (const f of editable) { const cb = el('input', { type: 'checkbox', id: 'ef-' + f.id, onchange: (e) => { const s2 = new Set(draft.editFields || []); e.target.checked ? s2.add(f.id) : s2.delete(f.id); draft.editFields = editable.map((x) => x.id).filter((id) => s2.has(id)); } });
         cb.checked = (draft.editFields || []).includes(f.id); ec.append(el('label', { for: 'ef-' + f.id }, cb, f.name)); }
-      form.append(el('div', { class: 'field' }, el('span', { class: 'field', text: 'Fields people can change from the card (needs the data.records:write scope)' }), ec));
+      mf.append(el('div', { class: 'field' }, el('span', { class: 'field', text: 'Fields people can change by tapping a pin (the key needs data.records:write)' }), ec));
     }
     const links = t.fields.filter((f) => f.type === 'multipleRecordLinks');
-    if (links.length) form.append(el('div', { class: 'muted', style: 'font-size:12px', text: `Link fields (${links.map((f) => f.name).join(', ')}) can be set with Assign under Find nearby, when the linked table is also on the map.` }));
-    finish(t);
-  }
-  function finish(t) {
-    const ok = !!t;
-    form.append(el('div', { class: 'row' },
-      el('button', { type: 'button', class: 'primary', disabled: ok ? null : true, text: layer ? 'Save layer' : 'Add to map', onclick: () => {
-        const b = bases.find((x) => x.id === draft.baseId), v = t.views.find((x) => x.id === draft.viewId);
-        Object.assign(draft, { baseName: b && b.name, tableName: t.name, viewName: v ? v.name : 'All records' });
-        const i = state.layers.findIndex((x) => x.id === draft.id);
-        if (i >= 0) state.layers[i] = draft; else state.layers.push(draft);
-        saveLayers(); closeEditor(); state.loaded.delete(draft.id); loadLayer(draft, true);
-      } }),
-      el('button', { type: 'button', text: 'Cancel', onclick: closeEditor }),
-      layer ? el('button', { type: 'button', class: 'link', style: 'margin-left:auto', text: 'Remove layer', onclick: () => {
+    if (links.length) mf.append(el('div', { class: 'muted small', text: `Link fields (${links.map((f) => f.name).join(', ')}) can be set with Assign under Find nearby, when the linked table is also on the map.` }));
+    out.push(more);
+
+    const ok = loc.mode === 'latlng' ? !!(loc.lat && loc.lng) : !!loc.field;
+    out.push(el('button', { type: 'button', class: 'big green wide', disabled: ok ? null : true, text: layer ? 'Save changes' : 'Put it on the map 🎉', onclick: () => {
+      Object.assign(draft, { baseName: b && b.name, tableName: t.name, viewName: v ? v.name : 'All records' });
+      const i = state.layers.findIndex((x) => x.id === draft.id);
+      if (i >= 0) state.layers[i] = draft; else state.layers.push(draft);
+      saveLayers(); closeEditor(); state.loaded.delete(draft.id); loadLayer(draft, true);
+    } }));
+    if (!ok) out.push(el('p', { class: 'muted small center', text: 'Pick where each pin goes first.' }));
+    out.push(el('div', { class: 'row', style: 'justify-content:space-between' }, el('button', { type: 'button', class: 'link', text: 'Cancel', onclick: closeEditor }),
+      layer ? el('button', { type: 'button', class: 'link danger', text: 'Remove from map', onclick: () => {
         state.layers = state.layers.filter((x) => x.id !== layer.id); state.loaded.delete(layer.id); saveLayers(); closeEditor(); renderLayers(); drawAll(); } }) : null));
-  }
-  async function loadTables() {
-    try { tables = await src.listTables(draft.baseId); }
-    catch (e) { form.append(el('div', { class: 'note err', text: explain(e) })); tables = []; }
+    return out;
   }
   render();
 }
-function closeEditor() { $('editor').hidden = true; $('editor').replaceChildren(); }
+function closeEditor() { $('editor').hidden = true; $('editor').replaceChildren(); $('app').classList.remove('editing'); }
 
 /* ---------- loading records ---------- */
 async function loadLayer(layer, fit, quiet) {
@@ -1048,7 +1270,7 @@ function openFinder(place, keep) {
   if (place) { const b = new maplibregl.LngLatBounds(place.ll, place.ll); if (!finder.area) for (const p of circleRing(place.ll, finder.radius || 5)) b.extend(p); else for (const p of finder.area) b.extend(p); fitBox(b); }
   else if (finder.area) { const b = new maplibregl.LngLatBounds(finder.area[0], finder.area[0]); for (const p of finder.area) b.extend(p); fitBox(b); }
 }
-function closeFinder() { finder.active = false; finder.place = null; finder.area = null; finder.ids = []; finder.last = null; if (draw.on) endDraw(); const f = $('finder'); if (f) { f.hidden = true; f.replaceChildren(); } drawFinder(); applyVisibility(); }
+function closeFinder() { $('app').classList.remove('finding'); finder.active = false; finder.place = null; finder.area = null; finder.ids = []; finder.last = null; if (draw.on) endDraw(); const f = $('finder'); if (f) { f.hidden = true; f.replaceChildren(); } drawFinder(); applyVisibility(); }
 function fitBox(b) { const open = !$('app').classList.contains('closed'), wide = !matchMedia('(max-width: 760px)').matches; map.fitBounds(b, { padding: { top: 48, bottom: 48, left: open && wide ? 380 : 40, right: 60 }, maxZoom: 15, duration: 600 }); }
 function closePopups() { document.querySelectorAll('.maplibregl-popup').forEach((p) => p.remove()); }
 function openPopup(layer, table, rec) { closePopups(); new maplibregl.Popup({ offset: 10, maxWidth: '300px' }).setLngLat(rec.ll).setDOMContent(popupContent(layer, table, rec)).addTo(map); }
@@ -1081,11 +1303,12 @@ async function writeField(layer, r, fid, value, prev, label) {
 }
 function renderFinder() {
   const box = $('finder'); if (!finder.active) { box.hidden = true; return; }
+  $('app').classList.add('finding');
   const t = targetLayer(); const tl = t && state.loaded.get(t.id); box.hidden = false;
   const list = candidates(); finder.ids = list.map((c) => c.r.id);
   const kids = [el('div', { class: 'finder-head' },
     el('div', { class: 't' }, el('h2', { text: finder.place ? 'Nearby' : 'In an area' }), el('b', { text: finder.place ? finder.place.title : finder.area ? 'Drawn area' : 'Draw an area' })),
-    el('button', { type: 'button', text: 'Done', onclick: closeFinder }))];
+    el('button', { type: 'button', class: 'big blue sm', text: 'Done', onclick: closeFinder }))];
   const facts = finder.place && focusFacts(); if (facts && facts.childNodes.length) kids.push(facts);
   const others = state.layers.filter((l) => l !== focusLayer());
   if (others.length > 1) { const s = el('select', { id: 'fx-target', onchange: (e) => { setTarget(e.target.value); renderFinder(); } }, others.map((l) => { const o = el('option', { value: l.id, text: l.tableName + (l.viewName && l.viewName !== 'All records' ? ' · ' + l.viewName : '') }); if (l === t) o.selected = true; return o; }));
@@ -1123,7 +1346,13 @@ function renderFinder() {
     else kids.push(el('div', { class: 'muted', style: 'font-size:12.5px', text: finder.place || finder.area ? 'Nothing matches. Try a wider distance or include more values.' : '' }));
     if (finder.place && !link && tl && tl.table) kids.push(el('div', { class: 'muted', style: 'font-size:12px', text: `To assign from here, give ${t.tableName} a link field to ${focusLayer().tableName}.` }));
   }
-  kids.push(el('div', { class: 'row' }, el('button', { type: 'button', class: 'link', text: 'Save this search…', onclick: () => { const i = $('saveName'); if (i) { i.focus(); i.scrollIntoView({ block: 'nearest' }); } } })));
+  const saveRow = el('div', { class: 'row', style: 'flex-wrap:nowrap' });
+  saveRow.append(el('button', { type: 'button', class: 'link', text: '⭐ Save this search', onclick: () => {
+    const inp = el('input', { type: 'text', placeholder: 'Name this search', maxlength: '60', 'aria-label': 'Name this search' });
+    const go = () => { const n = inp.value.trim(); if (!n) { inp.focus(); return; } saveView(n); saveRow.replaceChildren(el('span', { class: 'muted small', text: '⭐ Saved. Find it under Saved views.' })); };
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+    saveRow.replaceChildren(inp, el('button', { type: 'button', class: 'primary', text: 'Save', onclick: go })); inp.focus(); } }));
+  kids.push(saveRow);
   box.replaceChildren(...kids);
   drawFinder(); applyVisibility();
 }
@@ -1131,7 +1360,7 @@ function renderFinder() {
 function addFinderLayers() {
   if (!state.mapReady || map.getSource('fx')) return;
   map.addSource('fx', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-  const ac = isDark() ? '#5bb8cc' : '#0f5f73';
+  const ac = isDark() ? '#6c9dff' : '#2d6cf0';
   map.addLayer({ id: 'fx-fill', type: 'fill', source: 'fx', filter: ['==', ['get', 'k'], 'area'], paint: { 'fill-color': ac, 'fill-opacity': 0.08 } });
   map.addLayer({ id: 'fx-line', type: 'line', source: 'fx', filter: ['in', ['get', 'k'], ['literal', ['area', 'ring', 'draft']]],
     paint: { 'line-color': ac, 'line-width': 2, 'line-dasharray': ['case', ['==', ['get', 'k'], 'area'], ['literal', [1, 0]], ['literal', [2, 2]]] } });
@@ -1151,7 +1380,7 @@ function drawFinder() {
 function startDraw() {
   draw.on = true; draw.pts = []; draw.hover = null; map.doubleClickZoom.disable(); map.getCanvas().style.cursor = 'crosshair'; closePopups();
   if (matchMedia('(max-width: 760px)').matches) setPanel(false);
-  status('Click points around the area. Click the first point (or double-click) to finish. Esc cancels.'); drawFinder();
+  status('Tap around the area. Tap the first point again (or double-click) to finish. Esc cancels.'); drawFinder();
 }
 function drawClick(e) {
   const p = [e.lngLat.lng, e.lngLat.lat];
@@ -1179,15 +1408,16 @@ function applySaved(v) {
   renderLayers(); applyVisibility();
   if (v.camera && !v.finder) map.easeTo({ center: v.camera.center, zoom: v.camera.zoom, duration: 500 });
 }
+function saveView(n) { const all = store.get(savedKey(), []).filter((x) => x.name !== n); all.push({ name: n, at: Date.now(), view: snapshot() }); store.set(savedKey(), all); renderSaved(); status('Saved “' + n + '”', 2500); }
 function renderSaved() {
   const box = $('saved'); const list = store.get(savedKey(), []);
-  const name = el('input', { type: 'text', id: 'saveName', placeholder: 'Name this view', maxlength: '60' });
-  const save = () => { const n = name.value.trim(); if (!n) { name.focus(); return; } const all = store.get(savedKey(), []).filter((x) => x.name !== n); all.push({ name: n, at: Date.now(), view: snapshot() }); store.set(savedKey(), all); renderSaved(); status('Saved “' + n + '”', 2500); };
+  const name = el('input', { type: 'text', id: 'saveName', placeholder: 'Name it, e.g. “Needs workers”', maxlength: '60' });
+  const save = () => { const n = name.value.trim(); if (!n) { name.focus(); return; } saveView(n); };
   name.addEventListener('keydown', (e) => { if (e.key === 'Enter') save(); });
   box.replaceChildren(
     list.length ? el('ul', { class: 'saved' }, list.map((s) => el('li', {}, el('button', { type: 'button', class: 'go', text: s.name, title: 'Open this view', onclick: () => applySaved(s.view) }),
       el('button', { type: 'button', class: 'del', 'aria-label': 'Delete ' + s.name, title: 'Delete', text: '×', onclick: () => { store.set(savedKey(), store.get(savedKey(), []).filter((x) => x.name !== s.name)); renderSaved(); } })))) :
-      el('div', { class: 'muted', style: 'font-size:12.5px', text: 'Save the current filters, boundaries and search to come back to them. Saved views live in this browser.' }),
+      el('p', { class: 'muted small', text: 'Like a bookmark: save what’s showing now (filters, boundary lines, a search) and come back to it with one tap. Saved in this browser.' }),
     el('div', { class: 'row', style: 'flex-wrap:nowrap' }, name, el('button', { type: 'button', text: 'Save', onclick: save })));
 }
 
@@ -1203,11 +1433,13 @@ $('panel').addEventListener('transitionend', () => { map.resize(); map.triggerRe
 $('panelClose').addEventListener('click', () => setPanel(false));
 $('panelToggle').addEventListener('click', () => setPanel(true));
 setPanel(store.get('panelOpen', !matchMedia('(max-width: 760px)').matches));
-$('addLayer').addEventListener('click', () => { if (!state.source) { status('Connect Airtable to add your own tables', 3000); $('connectBox').scrollIntoView({ block: 'nearest' }); return; } openEditor(null); });
+$('addLayer').addEventListener('click', () => { if (!state.source) { renderWelcome('connect'); return; } openEditor(null); });
+$('helpBtn').addEventListener('click', () => renderWelcome('intro'));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('welcome').hidden && state.source) hideWelcome(); });
 window.__airmaps = { map, state, finder }; // for automated checks
 // open where the person left off: their own Airtable, the sample base, or the start screen
 const lastMode = store.get('mode', 'start');
-if (!inArtifact && lastMode === 'token' && store.get('token')) { showStart(); useToken(store.get('token')); }
+if (!inArtifact && lastMode === 'token' && store.get('token')) { loadBoundsFor('start'); useToken(store.get('token')); }
 else if (lastMode === 'example' || new URLSearchParams(location.search).has('sample')) useExample();
 else showStart();
 renderSaved();
